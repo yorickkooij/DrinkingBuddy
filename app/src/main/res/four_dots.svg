@@ -1,0 +1,12 @@
+<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg">
+    <!-- Circle radius -->
+    <!-- Horizontal/vertical gap = 2 -->
+    <!-- Top-left -->
+    <circle cx="28" cy="28" r="20" fill="black" />
+    <!-- Top-right -->
+    <circle cx="72" cy="28" r="20" fill="black" />
+    <!-- Bottom-left -->
+    <circle cx="28" cy="72" r="20" fill="black" />
+    <!-- Bottom-right -->
+    <circle cx="72" cy="72" r="20" fill="black" />
+</svg>

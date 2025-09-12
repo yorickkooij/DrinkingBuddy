@@ -1,0 +1,122 @@
+package com.example.drinkingbuddy.shared.services
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.util.Log
+import androidx.annotation.RequiresPermission
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.wear.tiles.TileService
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.drinkingbuddy.VibrationWorker
+import com.example.drinkingbuddy.shared.models.DrinkModel
+import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
+import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
+import com.example.drinkingbuddy.shared.repositories.FakeDrinkSeriesRepository
+import com.example.drinkingbuddy.shared.repositories.FakeDrinkSettingsRepository
+import com.example.drinkingbuddy.shared.repositories.IDrinkSeriesRepository
+import com.example.drinkingbuddy.shared.repositories.IDrinkSettingsRepository
+import com.example.drinkingbuddy.tile.MainTileService
+import java.math.RoundingMode
+import java.time.Instant
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+open class DrinkService @Inject constructor(
+    val settingsRepository: IDrinkSettingsRepository,
+    val drinkSeriesRepository: IDrinkSeriesRepository,
+    val workManager: WorkManager
+) {
+    // Get the latest active DrinkRegistrationSeriesModel
+    suspend fun getActiveDrinkSeries(): DrinkRegistrationSeriesModel {
+        return drinkSeriesRepository.loadSeries()
+    }
+
+    // Save the updated DrinkRegistrationSeriesModel
+    suspend fun saveDrinkSeries(drinkSeries: DrinkRegistrationSeriesModel) {
+        drinkSeriesRepository.saveSeries(drinkSeries)
+    }
+
+    suspend fun getDrinkSeriesHistory(): List<DrinkRegistrationSeriesModel> {
+        return drinkSeriesRepository.loadHistory()
+    }
+
+    suspend fun saveDrinkSeriesToHistory(drinkSeries: DrinkRegistrationSeriesModel) {
+        drinkSeriesRepository.saveHistory(getDrinkSeriesHistory() + drinkSeries)
+    }
+
+    suspend fun getDrinkById(drinkId: String): DrinkModel? {
+        val settings = settingsRepository.loadSettings()
+        return settings.drinks.find { it.id == drinkId }
+    }
+
+    suspend fun getTileSlotDrinks(): List<DrinkModel> {
+        val settings = settingsRepository.loadSettings()
+        val drinkIds = settings.tileSlotDrinkIds
+        return settings.drinks.filter { drink ->
+            drinkIds.contains(drink.id)
+        }
+    }
+    suspend fun saveTileSlotDrinks(drinkIds: List<String>) {
+        val settings = settingsRepository.loadSettings()
+        settings.tileSlotDrinkIds = drinkIds
+        settingsRepository.saveSettings(settings)
+    }
+
+    // Register a new drink in the active series
+    suspend fun registerDrink(drinkId: String) {
+        Log.d("DrinkService", "Logging drink: $drinkId")
+        // Load the drink from the repository
+        val settings = settingsRepository.loadSettings()
+        val drink = settings.drinks.find { it.id == drinkId }
+            // ?: throw IllegalArgumentException("Drink could not be identified")
+        Log.d("DrinkService", "Found drink $drink")
+        val currentSeries = this.getCurrentSeries()
+        val drinks = currentSeries.drinks + DrinkRegistrationModel(drink ?: throw IllegalArgumentException("Drink could not be identified"))
+        Log.d("DrinkService", "Logging drawable-drinks $drinks")
+        saveDrinkSeries(currentSeries.copy(drinks))
+        Log.d("DrinkService", "Logged drawable-drinks")
+
+        if (settings.alcoholConsumptionRate > 0) {
+            val noDrinkMinutes = settings.alcoholConsumptionRate * drink.alcoholUnits()
+                .toBigDecimal().setScale(2, RoundingMode.HALF_UP).toLong()
+
+            val request = OneTimeWorkRequestBuilder<VibrationWorker>()
+                .setInitialDelay(noDrinkMinutes, TimeUnit.MINUTES)
+                .build()
+
+            workManager.enqueue(request)
+        }
+    }
+
+    private suspend fun getCurrentSeries(): DrinkRegistrationSeriesModel {
+        var currentSeries = getActiveDrinkSeries()
+        val settings = settingsRepository.loadSettings()
+        Log.d("DrinkService", "Current series: $currentSeries")
+
+        // Check if it's time for a new series
+        val bac = currentSeries.estimateBac(settings);
+        if (bac == 0.0 && currentSeries.drinks.isNotEmpty()) {
+            Log.d("DrinkService", "Creating new series. Old series drawable-drinks: ${currentSeries.drinks}")
+            // Save the current series to history
+            saveDrinkSeriesToHistory(currentSeries)
+            // Create a new series
+            currentSeries = DrinkRegistrationSeriesModel()
+            saveDrinkSeries(currentSeries)
+        }
+        return currentSeries;
+    }
+}
+
+class FakeDrinkService: DrinkService {
+    constructor(context: Context) : super(
+        settingsRepository = FakeDrinkSettingsRepository(),
+        drinkSeriesRepository = FakeDrinkSeriesRepository(),
+        workManager = WorkManager.getInstance(context))
+}

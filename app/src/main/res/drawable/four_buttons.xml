@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:viewportWidth="88"
+    android:viewportHeight="88"
+    android:width="88dp"
+    android:height="88dp">
+    <path
+        android:pathData="M42 22A20 20 0 0 1 2 22A20 20 0 0 1 42 22Z"
+        android:fillColor="#000000" />
+    <path
+        android:pathData="M86 22A20 20 0 0 1 46 22A20 20 0 0 1 86 22Z"
+        android:fillColor="#000000" />
+    <path
+        android:pathData="M42 66A20 20 0 0 1 2 66A20 20 0 0 1 42 66Z"
+        android:fillColor="#000000" />
+    <path
+        android:pathData="M86 66A20 20 0 0 1 46 66A20 20 0 0 1 86 66Z"
+        android:fillColor="#000000" />
+</vector>
