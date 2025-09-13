@@ -3,45 +3,27 @@ package com.example.drinkingbuddy.presentation.screens.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.drinkingbuddy.shared.components.input.DrinkIconInputChip
 import com.example.drinkingbuddy.shared.components.input.TextualInputChip
 import com.example.drinkingbuddy.shared.models.DrinkModel
-import com.example.drinkingbuddy.shared.models.DrinkSettings
-import com.example.drinkingbuddy.shared.repositories.IDrinkSettingsRepository
-import com.example.drinkingbuddy.R
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun DrinkConfigScreen(
     navController: NavController,
-    settings: IDrinkSettingsRepository,
-    drinkId: String
+    drinkId: String,
+    viewModel: DrinkConfigViewModel = hiltViewModel()
 ) {
-    var currentSettings by remember { mutableStateOf<DrinkSettings?>(null) }
-    var drinkState by remember { mutableStateOf<DrinkModel?>(null) }
+    val currentSettings by viewModel.currentSettings.collectAsState()
+    val drinkState by viewModel.drinkState.collectAsState()
 
-    val saveDrink = { drink: DrinkModel ->
-        currentSettings?.let {
-            val updatedDrinks = it.drinks.map { d -> if (d.id !== drink.id) d else drink }
-            currentSettings = it.copy(drinks = updatedDrinks)
-            CoroutineScope(Dispatchers.Main).launch {
-                settings.saveSettings(currentSettings!!)
-            }
-        }
+    LaunchedEffect(drinkId) {
+        viewModel.loadDrink(drinkId)
     }
 
-    LaunchedEffect(Unit) {
-        delay(200)
-        currentSettings = settings.loadSettings()
-        drinkState = currentSettings?.drinks?.find { drink -> drink.id == drinkId }
-            ?: DrinkModel("New Drink", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
-    }
+    val saveDrink: (DrinkModel) -> Unit = { viewModel.saveDrink(it) }
 
     currentSettings?.let { settings ->
         Row(
@@ -52,18 +34,16 @@ fun DrinkConfigScreen(
                 label = "Name",
                 showLabel = false,
                 value = drinkState?.name,
-                display = { it?.toString() ?: "" },
+                display = { it ?: "" },
                 convert = { it },
                 onChange = {
-                    drinkState = drinkState?.copy(name = it ?: drinkState?.name ?: "")
-                    saveDrink(drinkState!!)
+                    saveDrink((drinkState!!).copy(name = it ?: drinkState?.name ?: ""))
                 })
             DrinkIconInputChip(
                 navController,
                 value = drinkState?.icon,
                 onChange = {
-                    drinkState = drinkState?.copy(icon = it)
-                    saveDrink(drinkState!!)
+                    saveDrink((drinkState!!).copy(icon = it))
                 })
         }
 
@@ -73,8 +53,7 @@ fun DrinkConfigScreen(
             convert = { it.toFloatOrNull() },
             display = { it?.toString() ?: "" },
             onChange = {
-                drinkState = drinkState?.copy(volumeCl = it ?: 0f)
-                saveDrink(drinkState!!)
+                saveDrink((drinkState!!).copy(volumeCl = it ?: 0f))
             })
 
         TextualInputChip<Float>(
@@ -83,8 +62,7 @@ fun DrinkConfigScreen(
             convert = { it.toFloatOrNull() },
             display = { it?.toString() ?: "" },
             onChange = {
-                drinkState = drinkState?.copy(alcoholPercentage = it ?: 0f)
-                saveDrink(drinkState!!)
+                saveDrink((drinkState!!).copy(alcoholPercentage = it ?: 0f))
             })
     }
 }

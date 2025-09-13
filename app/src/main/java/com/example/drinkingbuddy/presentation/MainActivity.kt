@@ -33,17 +33,16 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity(): ComponentActivity() {
-    @Inject lateinit var drinkService: DrinkService
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         setTheme(Theme_DeviceDefault)
-        setContent { WearApp(drinkService) }
+        setContent { WearApp() }
     }
 }
 
 @Composable
-fun WearApp(drinkService: DrinkService) {
+fun WearApp() {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = "main_screen") {
         composable("main_screen") {
@@ -61,13 +60,12 @@ fun WearApp(drinkService: DrinkService) {
         }
         composable("settings") {
             PageWrapper(title = "Settings", onBack = { navController.popBackStack() }) {
-                SettingsScreen(drinkService.settingsRepository)
+                SettingsScreen()
             }
         }
         composable("drink_list") {
             PageWrapper(title = "Drink List", onBack = { navController.popBackStack() }) {
                 DrinkListScreen(
-                    drinkService.settingsRepository,
                     onEdit = { drink -> navController.navigate("drink_list/${drink.id}") },
                     onAssign = { drink -> navController.navigate("drink_list/${drink.id}/assign") },)
             }
@@ -75,21 +73,19 @@ fun WearApp(drinkService: DrinkService) {
         composable("drink_list/{drinkId}") { backStackEntry ->
             val drinkId = backStackEntry.arguments?.getString("drinkId")!!
             PageWrapper(title = "Edit Drink", onBack = { navController.popBackStack() }) {
-                DrinkConfigScreen(navController, drinkService.settingsRepository, drinkId)
+                DrinkConfigScreen(navController, drinkId)
             }
         }
         composable("drink_list/{drinkId}/assign") { backStackEntry ->
             val drinkId = backStackEntry.arguments?.getString("drinkId")!!
             AssignTileSlotScreen(
                 drinkId = drinkId,
-                drinkService = drinkService,
                 onBack = { navController.popBackStack() } // Navigate back to drink list
             )
         }
         composable("series_list") {
             PageWrapper(title = "Drinking Events", onBack = { navController.popBackStack() }) {
                 DrinkSeriesListScreen(
-                    drinkService = drinkService,
                     onDrinkSeriesSelected = { seriesId ->
                         navController.navigate("series_details/${seriesId.id}")
                     }
@@ -99,10 +95,7 @@ fun WearApp(drinkService: DrinkService) {
         composable("series_details/{seriesId}") { backStackEntry ->
             val seriesId = backStackEntry.arguments?.getString("seriesId")!!
             PageWrapper(title = "Drinking Event", onBack = { navController.popBackStack() }) {
-                DrinkSeriesScreen(
-                    drinkService = drinkService,
-                    drinkSeriesID = seriesId,
-                )
+                DrinkSeriesScreen(drinkSeriesID = seriesId,)
             }
         }
         composable("icon_picker/{resourcePrefix}/{resourceId}") { backStackEntry ->
@@ -145,5 +138,5 @@ fun PageLinkButton(
 @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
 @Composable
 fun DefaultPreview() {
-    WearApp(FakeDrinkService(LocalContext.current))
+    WearApp()
 }

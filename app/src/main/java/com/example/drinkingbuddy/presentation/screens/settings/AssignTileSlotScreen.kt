@@ -3,50 +3,28 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.wear.tooling.preview.devices.WearDevices
+import com.example.drinkingbuddy.presentation.screens.settings.AssignTileSlotViewModel
 import com.example.drinkingbuddy.shared.components.DrinkButton
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.drinkingbuddy.shared.components.input.FloatingActionButton
-import com.example.drinkingbuddy.shared.models.DrinkModel
-import com.example.drinkingbuddy.shared.repositories.FakeDrinkSeriesRepository
-import com.example.drinkingbuddy.shared.repositories.FakeDrinkSettingsRepository
-import com.example.drinkingbuddy.shared.services.DrinkService
-import com.example.drinkingbuddy.shared.services.FakeDrinkService
-import kotlinx.coroutines.launch
 
 @Composable
 fun AssignTileSlotScreen(
     drinkId: String,
-    drinkService: DrinkService,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: AssignTileSlotViewModel = hiltViewModel()
 ) {
-    val scope = rememberCoroutineScope()
-    var originalDrinks by remember { mutableStateOf<List<DrinkModel>>(emptyList()) }
-    var assignDrink by remember { mutableStateOf<DrinkModel?>(null) }
+    val originalDrinks by viewModel.originalDrinks.collectAsState()
+    val assignDrink by viewModel.assignDrink.collectAsState()
     var selectedSlot by remember { mutableStateOf<Int?>(null) }
 
-    fun saveDrinkSlots() {
-        if(assignDrink == null) return
-        scope.launch {
-            val newButtonList = originalDrinks.map{ it.id }.toMutableList()
-
-            // Check if drink already exists in tile config
-            val existingIndex = newButtonList.indexOf(assignDrink!!.id)
-            if (existingIndex != -1) newButtonList[existingIndex] = newButtonList[selectedSlot!!]// Swap
-
-            if (selectedSlot == originalDrinks.size) newButtonList += assignDrink!!.id
-            else newButtonList[selectedSlot!!] = assignDrink!!.id
-
-            drinkService.saveTileSlotDrinks(newButtonList)
-            onBack()
-        }
+    LaunchedEffect(drinkId) {
+        viewModel.loadDrinks(drinkId)
     }
 
-    LaunchedEffect(Unit) {
-        originalDrinks = drinkService.getTileSlotDrinks()
-        assignDrink = drinkService.getDrinkById(drinkId)
+    fun saveDrinkSlots() {
+        viewModel.saveDrinkSlots(selectedSlot)
+        onBack()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -69,7 +47,7 @@ fun AssignTileSlotScreen(
                         if (drink != null || index == originalDrinks.size) {
                             DrinkButton(
                                 drink = if(isSelected) assignDrink else drink,
-                                isSelected,
+                                isSelected = isSelected,
                                 onClick =  { selectedSlot = if (selectedSlot == index) null else index },
                                 size = 60,
                             )
@@ -80,7 +58,6 @@ fun AssignTileSlotScreen(
                 }
             }
         }
-        // Center button for confirm or return
         FloatingActionButton(
             title = (if (selectedSlot != null) "✅" else "↩"),
             onClick = {
@@ -89,14 +66,4 @@ fun AssignTileSlotScreen(
             }
         )
     }
-}
-
-@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
-@Composable
-fun PreviewAssignTileSlotScreen() {
-    AssignTileSlotScreen(
-        drinkId = "Beer",
-        drinkService = FakeDrinkService(LocalContext.current),
-        onBack = {}
-    )
 }

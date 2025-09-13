@@ -1,31 +1,19 @@
 package com.example.drinkingbuddy.presentation.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.drinkingbuddy.shared.components.DisplayDrinkRegistrationSeriesList
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
-import com.example.drinkingbuddy.shared.services.DrinkService
 
 @Composable
 fun DrinkSeriesListScreen(
-    drinkService: DrinkService,
     onDrinkSeriesSelected: (DrinkRegistrationSeriesModel) -> Unit,
+    viewModel: DrinkSeriesListViewModel = hiltViewModel()
 ) {
-    var allDrinkSeries by remember { mutableStateOf<List<DrinkRegistrationSeriesModel>?>(null) }
-    LaunchedEffect(Unit) {
-        allDrinkSeries = drinkService.getDrinkSeriesHistory()
-        val activeDrinkSeries = drinkService.getActiveDrinkSeries()
-        if (activeDrinkSeries.drinks.isNotEmpty()) {
-            allDrinkSeries = allDrinkSeries?.plus(activeDrinkSeries)
-        }
-    }
-    allDrinkSeries?.let { allDrinkSeries ->
-        DisplayDrinkRegistrationSeriesList(allDrinkSeries.reversed(), onClick = { onDrinkSeriesSelected(it) })
+    val allDrinkSeries by viewModel.allDrinkSeries.collectAsState()
+    if (allDrinkSeries.isNotEmpty()) {
+        DisplayDrinkRegistrationSeriesList(allDrinkSeries, onClick = { onDrinkSeriesSelected(it) })
     }
 }
