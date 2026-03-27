@@ -13,6 +13,7 @@ import androidx.wear.tiles.TileService
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.drinkingbuddy.VibrationWorker
+import com.example.drinkingbuddy.background.PacingNotificationWorker
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
@@ -87,11 +88,16 @@ open class DrinkService @Inject constructor(
             val noDrinkMinutes = settings.alcoholConsumptionRate * drink.alcoholUnits()
                 .toBigDecimal().setScale(2, RoundingMode.HALF_UP).toLong()
 
-            val request = OneTimeWorkRequestBuilder<VibrationWorker>()
+            val request = OneTimeWorkRequestBuilder<PacingNotificationWorker>()
                 .setInitialDelay(noDrinkMinutes, TimeUnit.MINUTES)
                 .build()
 
-            workManager.enqueue(request)
+            // Use a unique work name to ensure only one pacing notification is scheduled
+            workManager.enqueueUniqueWork(
+                "pacing_notification",
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                request
+            )
         }
     }
 

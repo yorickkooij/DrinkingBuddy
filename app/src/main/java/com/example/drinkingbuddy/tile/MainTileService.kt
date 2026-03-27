@@ -106,16 +106,29 @@ private fun tile(context: Context,
 private fun tileLayout(context: Context,
                        settings: DrinkSettings,
                        series: DrinkRegistrationSeriesModel): LayoutElement {
+    val now = java.time.Instant.now()
+    val lastDrink = series.drinks.maxByOrNull { it.time }
+    var pacingActive = false
+    if (settings.alcoholConsumptionRate > 0 && lastDrink != null && lastDrink.drink.alcoholPercentage > 0) {
+        val units = lastDrink.drink.alcoholUnits()
+        val minInterval = (units * settings.alcoholConsumptionRate).toLong() // in minutes
+        val minutesSinceLast = java.time.Duration.between(lastDrink.time, now).toMinutes()
+        pacingActive = minutesSinceLast < minInterval
+    }
+    val inactiveColor = 0xFFCCCCCC.toInt()
     val drinks: MutableList<LayoutElement> =
-        settings.tileSlotDrinkIds.map { id -> makeDrinkButton(context, settings.drinks.find { it.id == id }) }
-            .toMutableList()
+        settings.tileSlotDrinkIds.map { id ->
+            val drink = settings.drinks.find { it.id == id }
+            // All buttons are always clickable, but use gray look if pacingActive
+            makeDrinkButton(context, drink, enabled = true, overrideColor = if (pacingActive) inactiveColor else null)
+        }.toMutableList()
     while (drinks.size < 4) { drinks += makeSpacer() }
-    val buttons = drinks.chunked(2).take(2).map { makeRow(*it.toTypedArray()) }
+    val buttons = drinks.chunked(2).take(2).map { makeRow(*it.toTypedArray(), gap = 12f) }
 
     return Box.Builder().setWidth(expand()).setHeight(expand())
         .addContent(getTime())
         .addContent(makeColumn(*buttons.toTypedArray()))
-        .addContent(getBac(settings, series))
+        .addContent(getBac(settings, series, overrideColor = if (pacingActive) inactiveColor else null))
         .build()
 }
 
@@ -129,17 +142,18 @@ private fun getTime(): LayoutElement {
 }
 
 @SuppressLint("RestrictedApi")
-private fun getBac(settings: DrinkSettings, series: DrinkRegistrationSeriesModel): LayoutElement {
+private fun getBac(settings: DrinkSettings, series: DrinkRegistrationSeriesModel, overrideColor: Int? = null): LayoutElement {
     val bac = (10 * series.estimateBac(settings)).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
     var color = 0xFF2ECC71.toInt()
     var fontSize = 12f
     if (bac > 0.2) color = 0xFFF39C12.toInt()
     if (bac > 0.5) color = 0xFFFF4081.toInt()
     if (bac > 1.5) fontSize = 14f
+    if (overrideColor != null) color = overrideColor
     return makeLabel(text = "$bac‰", fontSize = fontSize, color = color)
 }
 
-private fun makeDrinkButton(context: Context, drink: DrinkModel?): Button {
+private fun makeDrinkButton(context: Context, drink: DrinkModel?, enabled: Boolean = true, overrideColor: Int? = null): Button {
     // Action
     val extraData = AndroidStringExtra.Builder().setValue(drink?.id ?: "").build()
     val activity = AndroidActivity.Builder()
@@ -148,25 +162,29 @@ private fun makeDrinkButton(context: Context, drink: DrinkModel?): Button {
         .addKeyToExtraMapping("drinkId", extraData)
         .build()
     val launchAction = LaunchAction.Builder().setAndroidActivity(activity).build()
-    // Button
-    val clickable = if (drink != null) Clickable.Builder().setOnClick(launchAction).build() else Clickable.Builder().build()
+    val clickable = if (drink != null && enabled) Clickable.Builder().setOnClick(launchAction).build() else Clickable.Builder().build()
     val button = Button.Builder(context, clickable).setSize(64f)
     if (drink?.icon != null) {
         val iconImage = Image.Builder()
             .setResourceId(drink.icon.toString())
-//            .setColorFilter(
-//                ColorFilter.Builder().setTint(
-//                    ColorProp.Builder()
-//                        .setArgb(drink.iconColor.let { Integer.decode(it) } ?: 0xFFFFFFFF.toInt())
-//                        .build()
-//                ).build()
-//            )
             .setWidth(dp(36f))
             .setHeight(dp(36f))
-            .build()
-        button.setCustomContent(iconImage)
+        if (overrideColor != null) {
+            iconImage.setColorFilter(
+                ColorFilter.Builder().setTint(
+                    ColorProp.Builder().setArgb(overrideColor).build()
+                ).build()
+            )
+        }
+        button.setCustomContent(iconImage.build())
+    } else {
+        if (overrideColor != null) {
+            button.setTextContent("") // No text, but could set a gray text if needed
+        } else {
+            button.setTextContent("")
+        }
     }
-    else button.setTextContent("")
+    // Removed setBackgroundColor, use color filter instead
     return button.build()
 }
 

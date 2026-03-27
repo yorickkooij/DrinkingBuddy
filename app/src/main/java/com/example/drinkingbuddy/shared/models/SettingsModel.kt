@@ -23,8 +23,8 @@ val defaultDrinkList = listOf(
 @Serializable
 data class DrinkSettings(
     var weight: Int = 60,                  // User weight in kg
-    var sex: Sex = Sex.FEMALE,                       // User sex (Male, Female, Other)
-    var alcoholConsumptionRate: Int = 60,       // Time interval (minutes) for consuming a standard unit of alcohol
+    var sex: Sex = Sex.FEMALE,             // User sex (Male, Female, Other)
+    var alcoholConsumptionRate: Int = 60,  // Time interval (minutes) for consuming a standard unit of alcohol. 0 disables pacing.
     var drinks: List<DrinkModel> = defaultDrinkList, // List of drink configurations
     var requireNonAlcoholicDrink: Boolean = true, // Require a non-alcoholic drink after each alcoholic drink
     var tileSlotDrinkIds: List<String> = emptyList(), // List of drink IDs assigned to tile slots
