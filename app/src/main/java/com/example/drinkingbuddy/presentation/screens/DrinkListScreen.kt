@@ -7,7 +7,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.Text
-import com.example.drinkingbuddy.shared.components.DrinkChip
+import com.example.drinkingbuddy.shared.components.ComplexDrinkChip
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.R
 
@@ -21,7 +21,7 @@ fun DrinkListScreen(
 
     drinkSettings?.let { settings ->
         settings.drinks.forEach { drink ->
-            DrinkChip(
+            ComplexDrinkChip(
                 drink = drink,
                 editAction = { onEdit(drink) },
                 assignToTileSlot = { onAssign(drink) },

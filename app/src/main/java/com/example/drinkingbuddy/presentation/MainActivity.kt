@@ -4,6 +4,7 @@ import AssignTileSlotScreen
 import android.R.style.Theme_DeviceDefault
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,16 +21,16 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
+import com.example.drinkingbuddy.presentation.screens.DrinkRegisterScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesListScreen
 import com.example.drinkingbuddy.presentation.screens.IconPickerScreen
 import com.example.drinkingbuddy.presentation.screens.settings.DrinkConfigScreen
 import com.example.drinkingbuddy.presentation.screens.settings.SettingsScreen
 import com.example.drinkingbuddy.shared.components.PageWrapper
-import com.example.drinkingbuddy.shared.services.DrinkService
-import com.example.drinkingbuddy.shared.services.FakeDrinkService
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlin.coroutines.coroutineContext
 
 @AndroidEntryPoint
 class MainActivity(): ComponentActivity() {
@@ -44,6 +45,7 @@ class MainActivity(): ComponentActivity() {
 @Composable
 fun WearApp() {
     val navController = rememberNavController()
+    val context = LocalContext.current
     NavHost(navController = navController, startDestination = "main_screen") {
         composable("main_screen") {
             PageWrapper(title = "Drinking Buddy") {
@@ -53,9 +55,12 @@ fun WearApp() {
                 PageLinkButton(icon = "\uD83D\uDCCB", label = "Manage Drinks",
                     secondaryLabel = "View and edit drink presets", navController = navController,
                     page = "drink_list")
-                PageLinkButton(icon = "🍺", label = "Drinking History",
+                PageLinkButton(icon = "\uD83D\uDCC8", label = "Drinking History",
                     secondaryLabel = "View previous drinking sessions", navController = navController,
                     page = "series_list")
+                PageLinkButton(icon="\uD83C\uDF7A", label = "Register Drink",
+                    secondaryLabel = "Quickly log a drink", navController = navController,
+                    page = "register_drink")
             }
         }
         composable("settings") {
@@ -87,15 +92,23 @@ fun WearApp() {
             PageWrapper(title = "Drinking Events", onBack = { navController.popBackStack() }) {
                 DrinkSeriesListScreen(
                     onDrinkSeriesSelected = { seriesId ->
-                        navController.navigate("series_details/${seriesId.id}")
+                        navController.navigate("series_list/${seriesId.id}")
                     }
                 )
             }
         }
-        composable("series_details/{seriesId}") { backStackEntry ->
+        composable("series_list/{seriesId}") { backStackEntry ->
             val seriesId = backStackEntry.arguments?.getString("seriesId")!!
             PageWrapper(title = "Drinking Event", onBack = { navController.popBackStack() }) {
                 DrinkSeriesScreen(drinkSeriesID = seriesId,)
+            }
+        }
+        composable("register_drink") {
+            PageWrapper(title = "Register Drink", onBack = { navController.popBackStack() }) {
+                DrinkRegisterScreen(onRegister = {
+                    Toast.makeText(context, "Drink registered", Toast.LENGTH_SHORT).show()
+                    navController.popBackStack()
+                })
             }
         }
         composable("icon_picker/{resourcePrefix}/{resourceId}") { backStackEntry ->

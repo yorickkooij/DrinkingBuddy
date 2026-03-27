@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.foundation.RevealValue
-import androidx.wear.compose.foundation.edgeSwipeToDismiss
 import androidx.wear.compose.foundation.rememberRevealState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
@@ -34,7 +33,7 @@ import java.math.RoundingMode
 
 @OptIn(ExperimentalWearFoundationApi::class, ExperimentalWearMaterialApi::class)
 @Composable
-fun DrinkChip(
+fun ComplexDrinkChip(
     drink: DrinkModel,
     editAction: (drink: DrinkModel) -> Unit = {},
     assignToTileSlot: (drink: DrinkModel) -> Unit = {},
@@ -113,10 +112,10 @@ fun DrinkChip(
 
 @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
 @Composable
-fun PreviewDrinkChip() {
+fun PreviewComplexDrinkChip() {
     val drink = DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
     PageWrapper {
-        DrinkChip(
+        ComplexDrinkChip(
             drink = drink,
             editAction = { /* Handle edit action */ },
             assignToTileSlot = { /* Handle cancel edit action */ },
