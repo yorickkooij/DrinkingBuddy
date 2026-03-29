@@ -1,6 +1,5 @@
 package com.example.drinkingbuddy.presentation.screens
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,25 +19,20 @@ fun DrinkRegisterScreen(
     navController: NavController? = null
 ) {
     val drinkSettings by viewModel.drinkSettings.collectAsState()
-
-    Column {
-        if (navController != null) {
-            Chip(
-                onClick = { navController.navigate("add_drink") },
-                label = { Text("Add Custom Drink") },
-                modifier = Modifier.fillMaxWidth()
+    Chip(
+        onClick = { navController?.navigate("add_drink") },
+        label = { Text("Add Custom Drink") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    drinkSettings?.let { settings ->
+        settings.drinks.forEach { drink ->
+            SimpleDrinkChip(
+                drink = drink,
+                onClick = {
+                    viewModel.registerDrink(drink)
+                    onRegister(drink)
+                }
             )
-        }
-        drinkSettings?.let { settings ->
-            settings.drinks.forEach { drink ->
-                SimpleDrinkChip(
-                    drink = drink,
-                    onClick = {
-                        viewModel.registerDrink(drink)
-                        onRegister(drink)
-                    }
-                )
-            }
         }
     }
 }
