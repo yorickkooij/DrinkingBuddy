@@ -63,8 +63,8 @@ fun DrinkRegistrationSeriesSummary(
         .toString()
     Chip(
         onClick = { onClick(series) },
-        label = { Text("Total: $totalUnits Units") },
-        secondaryLabel = { Text("Start: $time\nDuration: $duration hours") },
+        label = { Text("$totalUnits Units") },
+        secondaryLabel = { Text("$time\n$duration hours") },
         icon = { Text("\uD83C\uDF7B") },
         colors = ChipDefaults.primaryChipColors()
     )

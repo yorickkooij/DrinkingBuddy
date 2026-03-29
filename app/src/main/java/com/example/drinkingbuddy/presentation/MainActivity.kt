@@ -30,8 +30,7 @@ import com.example.drinkingbuddy.presentation.screens.settings.DrinkConfigScreen
 import com.example.drinkingbuddy.presentation.screens.settings.SettingsScreen
 import com.example.drinkingbuddy.shared.components.PageWrapper
 import dagger.hilt.android.AndroidEntryPoint
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlin.coroutines.coroutineContext
+
 
 @AndroidEntryPoint
 class MainActivity(): ComponentActivity() {
