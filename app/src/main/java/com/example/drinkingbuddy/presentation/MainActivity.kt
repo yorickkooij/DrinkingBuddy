@@ -21,6 +21,7 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
+import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkRegisterScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesListScreen
@@ -107,6 +108,14 @@ fun WearApp() {
             PageWrapper(title = "Register Drink", onBack = { navController.popBackStack() }) {
                 DrinkRegisterScreen(onRegister = {
                     Toast.makeText(context, "Drink registered", Toast.LENGTH_SHORT).show()
+                    navController.popBackStack()
+                }, navController)
+            }
+        }
+        composable("quick_add_drink") {
+            PageWrapper(title = "Quick Add Drink", onBack = { navController.popBackStack() }) {
+                QuickAddDrinkScreen(onAdd = {
+                    Toast.makeText(context, "Drink added", Toast.LENGTH_SHORT).show()
                     navController.popBackStack()
                 })
             }

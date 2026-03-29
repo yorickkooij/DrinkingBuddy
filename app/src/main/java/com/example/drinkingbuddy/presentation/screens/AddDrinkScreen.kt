@@ -20,7 +20,7 @@ import androidx.wear.compose.material.Text
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
 @Composable
-fun AddDrinkScreen(
+fun QuickAddDrinkScreen(
     onAdd: (DrinkModel) -> Unit
 ) {
     val percentageSteps = listOf(3f, 5f, 6.5f, 8f, 10f, 12f, 15f, 20f, 25f, 30f, 40f, 50f, 60f, 70f, 80f, 85f)
@@ -76,5 +76,5 @@ fun AddDrinkScreen(
 @Preview(showBackground = true)
 @Composable
 fun PreviewAddDrinkScreen() {
-    AddDrinkScreen(onAdd = {})
+    QuickAddDrinkScreen(onAdd = {})
 }

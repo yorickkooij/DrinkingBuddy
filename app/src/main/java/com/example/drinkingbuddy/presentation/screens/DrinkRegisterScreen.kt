@@ -15,12 +15,12 @@ import androidx.compose.ui.Modifier
 @Composable
 fun DrinkRegisterScreen(
     onRegister: (DrinkModel) -> Unit = {},
+    navController: NavController? = null,
     viewModel: DrinkListViewModel = hiltViewModel(),
-    navController: NavController? = null
 ) {
     val drinkSettings by viewModel.drinkSettings.collectAsState()
     Chip(
-        onClick = { navController?.navigate("add_drink") },
+        onClick = { navController?.navigate("quick_add_drink") },
         label = { Text("Add Custom Drink") },
         modifier = Modifier.fillMaxWidth()
     )

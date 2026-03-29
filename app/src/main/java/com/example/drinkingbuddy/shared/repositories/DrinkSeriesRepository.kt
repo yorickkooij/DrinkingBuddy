@@ -71,7 +71,7 @@ class DrinkSeriesRepository @Inject constructor (
 
     @OptIn(InternalSerializationApi::class)
     override suspend fun saveHistory(series: List<DrinkRegistrationSeriesModel>) {
-        context.settingsDataStore.edit { data -> data[HISTORY_KEY] = Json.encodeToString(series) }
+        context.settingsDataStore.edit { data -> data[HISTORY_KEY] = Json.encodeToString(serializer(), series) }
     }
 }
 
