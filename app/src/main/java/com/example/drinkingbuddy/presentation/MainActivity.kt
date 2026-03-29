@@ -104,8 +104,8 @@ fun WearApp(initialRoute: String = "main_screen") {
         composable("series_list") {
             PageWrapper(title = "Drinking Events", onBack = onNavigateBack) {
                 DrinkSeriesListScreen(
-                    onDrinkSeriesSelected = { seriesId ->
-                        navController.navigate("series_list/${seriesId.id}")
+                    onDrinkSeriesSelected = { session ->
+                        navController.navigate("series_list/${session.series.id}")
                     }
                 )
             }

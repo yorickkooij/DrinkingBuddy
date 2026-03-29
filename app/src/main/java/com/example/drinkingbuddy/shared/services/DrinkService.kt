@@ -37,6 +37,15 @@ open class DrinkService @Inject constructor(
         )
     }
 
+    // Get all series (history + active) as DrinkSessions, most recent first
+    suspend fun getAllDrinkSessions(): List<DrinkSession> {
+        val settings = settingsRepository.loadSettings()
+        val history = drinkSeriesRepository.loadHistory()
+        val active = drinkSeriesRepository.loadSeries()
+        val all = if (active.drinks.isNotEmpty()) history + active else history
+        return all.reversed().map { DrinkSession(it, settings) }
+    }
+
     // Save the updated DrinkRegistrationSeriesModel
     suspend fun saveDrinkSeries(drinkSeries: DrinkRegistrationSeriesModel) {
         drinkSeriesRepository.saveSeries(drinkSeries)

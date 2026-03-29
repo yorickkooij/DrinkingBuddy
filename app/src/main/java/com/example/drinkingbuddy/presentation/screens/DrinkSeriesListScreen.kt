@@ -5,15 +5,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.drinkingbuddy.shared.components.DisplayDrinkRegistrationSeriesList
-import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
+import com.example.drinkingbuddy.shared.models.DrinkSession
 
 @Composable
 fun DrinkSeriesListScreen(
-    onDrinkSeriesSelected: (DrinkRegistrationSeriesModel) -> Unit,
+    onDrinkSeriesSelected: (DrinkSession) -> Unit,
     viewModel: DrinkSeriesListViewModel = hiltViewModel()
 ) {
-    val allDrinkSeries by viewModel.allDrinkSeries.collectAsState()
-    if (allDrinkSeries.isNotEmpty()) {
-        DisplayDrinkRegistrationSeriesList(allDrinkSeries, onClick = { onDrinkSeriesSelected(it) })
+    val allDrinkSessions by viewModel.allDrinkSessions.collectAsState()
+    if (allDrinkSessions.isNotEmpty()) {
+        DisplayDrinkRegistrationSeriesList(allDrinkSessions, onClick = { onDrinkSeriesSelected(it) })
     }
 }

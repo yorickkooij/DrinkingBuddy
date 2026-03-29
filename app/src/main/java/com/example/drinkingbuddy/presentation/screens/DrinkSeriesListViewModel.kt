@@ -2,7 +2,7 @@ package com.example.drinkingbuddy.presentation.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
+import com.example.drinkingbuddy.shared.models.DrinkSession
 import com.example.drinkingbuddy.shared.services.DrinkService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,16 +14,12 @@ import javax.inject.Inject
 class DrinkSeriesListViewModel @Inject constructor(
     private val drinkService: DrinkService
 ) : ViewModel() {
-    private val _allDrinkSeries = MutableStateFlow<List<DrinkRegistrationSeriesModel>>(emptyList())
-    val allDrinkSeries: StateFlow<List<DrinkRegistrationSeriesModel>> = _allDrinkSeries
+    private val _allDrinkSessions = MutableStateFlow<List<DrinkSession>>(emptyList())
+    val allDrinkSessions: StateFlow<List<DrinkSession>> = _allDrinkSessions
 
     init {
         viewModelScope.launch {
-            val history = drinkService.getDrinkSeriesHistory()
-            val active = drinkService.getActiveDrinkSeries()
-            val combined = if (active.drinks.isNotEmpty()) history + active else history
-            _allDrinkSeries.value = combined.reversed()
+            _allDrinkSessions.value = drinkService.getAllDrinkSessions()
         }
     }
 }
-

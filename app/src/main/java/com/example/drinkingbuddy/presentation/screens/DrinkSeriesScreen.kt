@@ -15,8 +15,8 @@ fun DrinkSeriesScreen(
     LaunchedEffect(drinkSeriesID) {
         viewModel.loadDrinkSeries(drinkSeriesID)
     }
-    val drinkSeries by viewModel.drinkSeries.collectAsState()
-    drinkSeries?.let {
+    val drinkSession by viewModel.drinkSession.collectAsState()
+    drinkSession?.let {
         DisplayDrinkRegistrationSeries(it)
     }
 }
