@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import kotlin.math.ceil
+
+private const val BAC_METABOLISM_PER_HOUR = 0.015
 
 @Serializable
 data class DrinkModel(
@@ -43,6 +46,13 @@ data class DrinkRegistrationSeriesModel(
 
     fun totalDuration() = (firstDrinkTime()?.until(lastDrinkTime(), ChronoUnit.MINUTES) ?: 0) / 60.0
 
+    // Total time from first drink until estimated sober, in hours
+    fun totalDurationUntilSober(settings: DrinkSettings): Double {
+        val start = firstDrinkTime() ?: return 0.0
+        val soberAt = estimatedSoberAt(settings)
+        return start.until(soberAt, ChronoUnit.MINUTES) / 60.0
+    }
+
     // get total alcohol consumed
     fun totalAlcoholGrams() = drinks.sumOf { it.alcoholGrams() }
 
@@ -61,8 +71,32 @@ data class DrinkRegistrationSeriesModel(
         val hoursSinceDrinking = hoursSinceFirstDrink()
 
         val bacRaw = (alcoholGrams / (weightKg * 1000 * sex.constant)) * 100f
-        val metabolism = 0.015f * hoursSinceDrinking
+        val metabolism = BAC_METABOLISM_PER_HOUR * hoursSinceDrinking
         return (bacRaw - metabolism).coerceAtLeast(0.0)
     }
+
+    fun estimatedSoberAt(settings: DrinkSettings): Instant {
+        val currentBac = estimateBac(settings)
+        if (currentBac <= 0.0) {
+            return Instant.now()
+        }
+
+        // Round up to avoid optimistic estimates when rendering "time until sober".
+        val minutesUntilSober = ceil((currentBac / BAC_METABOLISM_PER_HOUR) * 60.0).toLong()
+        return Instant.now().plus(minutesUntilSober, ChronoUnit.MINUTES)
+    }
+}
+
+/**
+ * Pairs a [DrinkRegistrationSeriesModel] with its [DrinkSettings] so BAC-related
+ * calls don't require passing settings each time.
+ */
+class DrinkSession(
+    val series: DrinkRegistrationSeriesModel,
+    val settings: DrinkSettings
+) {
+    fun estimateBac() = series.estimateBac(settings)
+    fun estimatedSoberAt() = series.estimatedSoberAt(settings)
+    fun totalDurationUntilSober() = series.totalDurationUntilSober(settings)
 }
 

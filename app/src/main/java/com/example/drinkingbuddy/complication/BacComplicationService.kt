@@ -14,6 +14,7 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import com.example.drinkingbuddy.presentation.MainActivity
+import com.example.drinkingbuddy.shared.models.DrinkSession
 import com.example.drinkingbuddy.tile.TileServiceEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
@@ -35,11 +36,11 @@ class BacComplicationService : ComplicationDataSourceService() {
     ) {
         runBlocking(Dispatchers.IO) {
             val entryPoint = EntryPointAccessors.fromApplication(applicationContext, TileServiceEntryPoint::class.java)
-            val settingsRepository = entryPoint.settingsRepository()
-            val seriesRepository = entryPoint.seriesRepository()
-            val settings = settingsRepository.loadSettings()
-            val series = seriesRepository.loadSeries()
-            val bac = (10 * series.estimateBac(settings)).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
+            val session = DrinkSession(
+                series = entryPoint.seriesRepository().loadSeries(),
+                settings = entryPoint.settingsRepository().loadSettings()
+            )
+            val bac = (10 * session.estimateBac()).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
 
             val intent = Intent(applicationContext, MainActivity::class.java).apply {
                 putExtra("route", "register_drink")

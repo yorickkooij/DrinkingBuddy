@@ -1,11 +1,13 @@
 package com.example.drinkingbuddy.presentation
 
 import AssignTileSlotScreen
+import android.app.Activity
 import android.R.style.Theme_DeviceDefault
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -47,6 +49,16 @@ class MainActivity(): ComponentActivity() {
 fun WearApp(initialRoute: String = "main_screen") {
     val navController = rememberNavController()
     val context = LocalContext.current
+
+    val onNavigateBack = {
+        // Fall back to closing the activity when this destination is the root.
+        if (!navController.popBackStack()) {
+            (context as? Activity)?.finish()
+        }
+    }
+
+    BackHandler(onBack = onNavigateBack)
+
     NavHost(navController = navController, startDestination = initialRoute) {
         composable("main_screen") {
             PageWrapper(title = "Drinking Buddy") {
@@ -65,12 +77,12 @@ fun WearApp(initialRoute: String = "main_screen") {
             }
         }
         composable("settings") {
-            PageWrapper(title = "Settings", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Settings", onBack = onNavigateBack) {
                 SettingsScreen()
             }
         }
         composable("drink_list") {
-            PageWrapper(title = "Drink List", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Drink List", onBack = onNavigateBack) {
                 DrinkListScreen(
                     onEdit = { drink -> navController.navigate("drink_list/${drink.id}") },
                     onAssign = { drink -> navController.navigate("drink_list/${drink.id}/assign") },)
@@ -78,7 +90,7 @@ fun WearApp(initialRoute: String = "main_screen") {
         }
         composable("drink_list/{drinkId}") { backStackEntry ->
             val drinkId = backStackEntry.arguments?.getString("drinkId")!!
-            PageWrapper(title = "Edit Drink", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Edit Drink", onBack = onNavigateBack) {
                 DrinkConfigScreen(navController, drinkId)
             }
         }
@@ -86,11 +98,11 @@ fun WearApp(initialRoute: String = "main_screen") {
             val drinkId = backStackEntry.arguments?.getString("drinkId")!!
             AssignTileSlotScreen(
                 drinkId = drinkId,
-                onBack = { navController.popBackStack() } // Navigate back to drink list
+                onBack = onNavigateBack // Navigate back to drink list
             )
         }
         composable("series_list") {
-            PageWrapper(title = "Drinking Events", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Drinking Events", onBack = onNavigateBack) {
                 DrinkSeriesListScreen(
                     onDrinkSeriesSelected = { seriesId ->
                         navController.navigate("series_list/${seriesId.id}")
@@ -100,30 +112,30 @@ fun WearApp(initialRoute: String = "main_screen") {
         }
         composable("series_list/{seriesId}") { backStackEntry ->
             val seriesId = backStackEntry.arguments?.getString("seriesId")!!
-            PageWrapper(title = "Drinking Event", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Drinking Event", onBack = onNavigateBack) {
                 DrinkSeriesScreen(drinkSeriesID = seriesId,)
             }
         }
         composable("register_drink") {
-            PageWrapper(title = "Register Drink", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Register Drink", onBack = onNavigateBack) {
                 DrinkRegisterScreen(onRegister = {
                     Toast.makeText(context, "Drink registered", Toast.LENGTH_SHORT).show()
-                    navController.popBackStack()
+                    onNavigateBack()
                 }, navController)
             }
         }
         composable("quick_add_drink") {
-            PageWrapper(title = "Quick Add Drink", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Quick Add Drink", onBack = onNavigateBack) {
                 QuickAddDrinkScreen(onAdd = {
                     Toast.makeText(context, "Drink added", Toast.LENGTH_SHORT).show()
-                    navController.popBackStack()
+                    onNavigateBack()
                 })
             }
         }
         composable("icon_picker/{resourcePrefix}/{resourceId}") { backStackEntry ->
             val resourcePrefix = backStackEntry.arguments?.getString("resourcePrefix") ?: "drink"
             val resourceId: Int? = backStackEntry.arguments?.getString("resourceId")?.toIntOrNull()
-            PageWrapper(title = "Drink Icon", onBack = { navController.popBackStack() }) {
+            PageWrapper(title = "Drink Icon", onBack = onNavigateBack) {
                 IconPickerScreen(
                     resourcePrefix = resourcePrefix,
                     selected = resourceId,
@@ -131,7 +143,7 @@ fun WearApp(initialRoute: String = "main_screen") {
                         // Navigate back with the selected resource ID
                         Log.d("Chose Icon:", selectedResourceId.toString())
                         navController.previousBackStackEntry?.savedStateHandle?.set("resourceId", selectedResourceId)
-                        navController.popBackStack()
+                        onNavigateBack()
                     }
                 )
             }

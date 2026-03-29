@@ -58,13 +58,13 @@ fun DrinkRegistrationSeriesSummary(
     onClick: (series: DrinkRegistrationSeriesModel) -> Unit = {}
 ) {
     val totalUnits = series.totalAlcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
-    val time = series.firstDrinkTime()?.toString()?.substring(0, 16)?.replace("T", " ")
+    val time = series.firstDrinkTime()?.toString()?.substring(0, 10)
     val duration = series.totalDuration().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
         .toString()
     Chip(
         onClick = { onClick(series) },
-        label = { Text("$totalUnits Units") },
-        secondaryLabel = { Text("$time\n$duration hours") },
+        label = { Text("$time") },
+        secondaryLabel = { Text("$totalUnits Units - $duration hours") },
         icon = { Text("\uD83C\uDF7B") },
         colors = ChipDefaults.primaryChipColors()
     )
@@ -77,11 +77,11 @@ fun DrinkRegistrationChip(
 ) {
     val drink = drinkRegistration.drink
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
-    val time = drinkRegistration.time.toString().substring(0, 16).replace("T", " ")
+    val time = drinkRegistration.time.toString().substring(11, 16)
     Chip(
         onClick = { onClick(drinkRegistration) },
-        label = { Text("${drink.name} - $units Units") },
-        secondaryLabel = { Text(time) },
+        label = { Text(time) },
+        secondaryLabel = { Text("${drink.name} ($units Units)") },
         icon = { DisplayDrinkIcon(drink.icon) },
         colors = ChipDefaults.primaryChipColors()
     )
@@ -99,5 +99,8 @@ fun PreviewDisplayDrinkRegistrationSeries() {
         time = Instant.now()
     )
     val series = DrinkRegistrationSeriesModel(listOf(drink, drink2))
-    DisplayDrinkRegistrationSeries(series)
+    PageWrapper {
+        DisplayDrinkRegistrationSeries(series)
+    }
+
 }

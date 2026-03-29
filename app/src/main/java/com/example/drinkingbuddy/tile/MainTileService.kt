@@ -8,7 +8,7 @@ import androidx.wear.tiles.tooling.preview.TilePreviewData
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.RegisterDrinkActivity
 import com.example.drinkingbuddy.shared.models.DrinkModel
-import com.example.drinkingbuddy.shared.models.DrinkSettings
+import com.example.drinkingbuddy.shared.models.DrinkSession
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.tiles.SuspendingTileService
 import androidx.wear.protolayout.ActionBuilders.AndroidActivity
@@ -67,7 +67,10 @@ class MainTileService : SuspendingTileService() {
         val settingsRepository = entryPoint.settingsRepository()
         val seriesRepository = entryPoint.seriesRepository()
 
-        return tile(this, settingsRepository.loadSettings(), seriesRepository.loadSeries())
+        return tile(this, DrinkSession(
+            series = seriesRepository.loadSeries(),
+            settings = settingsRepository.loadSettings()
+        ))
     }
 }
 
@@ -87,15 +90,14 @@ private fun resources(requestParams: ResourcesRequest): Resources {
     return builder.build()
 }
 
-private fun tile(context: Context,
-                 settings: DrinkSettings, series: DrinkRegistrationSeriesModel): Tile {
+private fun tile(context: Context, session: DrinkSession): Tile {
     val timeline = Timeline.Builder().addTimelineEntry(
         TimelineEntry.Builder().setLayout(
-            Layout.Builder().setRoot(tileLayout( context, settings, series)).build()
+            Layout.Builder().setRoot(tileLayout(context, session)).build()
         ).build()
     ).build()
 
-    val bac = series.estimateBac(settings)
+    val bac = session.estimateBac()
     return Tile.Builder()
         .setResourcesVersion(RESOURCES_VERSION)
         .setFreshnessIntervalMillis(if (bac > 0) 5_000 else 60_000)
@@ -103,9 +105,9 @@ private fun tile(context: Context,
         .build()
 }
 
-private fun tileLayout(context: Context,
-                       settings: DrinkSettings,
-                       series: DrinkRegistrationSeriesModel): LayoutElement {
+private fun tileLayout(context: Context, session: DrinkSession): LayoutElement {
+    val settings = session.settings
+    val series = session.series
     val now = java.time.Instant.now()
     val lastDrink = series.drinks.maxByOrNull { it.time }
     var pacingActive = false
@@ -128,7 +130,7 @@ private fun tileLayout(context: Context,
     return Box.Builder().setWidth(expand()).setHeight(expand())
         .addContent(getTime())
         .addContent(makeColumn(*buttons.toTypedArray()))
-        .addContent(getBac(settings, series, overrideColor = if (pacingActive) inactiveColor else null))
+        .addContent(getBac(session, overrideColor = if (pacingActive) inactiveColor else null))
         .build()
 }
 
@@ -142,8 +144,8 @@ private fun getTime(): LayoutElement {
 }
 
 @SuppressLint("RestrictedApi")
-private fun getBac(settings: DrinkSettings, series: DrinkRegistrationSeriesModel, overrideColor: Int? = null): LayoutElement {
-    val bac = (10 * series.estimateBac(settings)).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
+private fun getBac(session: DrinkSession, overrideColor: Int? = null): LayoutElement {
+    val bac = (10 * session.estimateBac()).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
     var color = 0xFF2ECC71.toInt()
     var fontSize = 12f
     if (bac > 0.2) color = 0xFFF39C12.toInt()
@@ -224,10 +226,12 @@ private fun makeLabel(text: String, fontSize: Float = 12f, color: Int = 0xFFFFFF
 fun tilePreview(context: Context) = TilePreviewData(::resources) {
     tile(
         context = context,
-        settings = FakeDrinkSettingsRepository().FakeDrinkSettings(),
-        series = DrinkRegistrationSeriesModel(drinks = listOf(
-            DrinkRegistrationModel(DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)),
-            DrinkRegistrationModel(DrinkModel("Whiskey", R.drawable.drink006, "#800080", 40.0f, 50.0f)),
-        ))
+        session = DrinkSession(
+            settings = FakeDrinkSettingsRepository().FakeDrinkSettings(),
+            series = DrinkRegistrationSeriesModel(drinks = listOf(
+                DrinkRegistrationModel(DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)),
+                DrinkRegistrationModel(DrinkModel("Whiskey", R.drawable.drink006, "#800080", 40.0f, 50.0f)),
+            ))
+        )
     )
 }

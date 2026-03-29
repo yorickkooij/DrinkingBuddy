@@ -1,29 +1,19 @@
 package com.example.drinkingbuddy.shared.services
 
-import android.Manifest
 import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.util.Log
-import androidx.annotation.RequiresPermission
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import androidx.wear.tiles.TileService
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.example.drinkingbuddy.VibrationWorker
 import com.example.drinkingbuddy.background.PacingNotificationWorker
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
+import com.example.drinkingbuddy.shared.models.DrinkSession
 import com.example.drinkingbuddy.shared.repositories.FakeDrinkSeriesRepository
 import com.example.drinkingbuddy.shared.repositories.FakeDrinkSettingsRepository
 import com.example.drinkingbuddy.shared.repositories.IDrinkSeriesRepository
 import com.example.drinkingbuddy.shared.repositories.IDrinkSettingsRepository
-import com.example.drinkingbuddy.tile.MainTileService
 import java.math.RoundingMode
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,6 +27,14 @@ open class DrinkService @Inject constructor(
     // Get the latest active DrinkRegistrationSeriesModel
     suspend fun getActiveDrinkSeries(): DrinkRegistrationSeriesModel {
         return drinkSeriesRepository.loadSeries()
+    }
+
+    // Get the active series bundled with settings — no need to pass settings to BAC calls
+    suspend fun getActiveDrinkSession(): DrinkSession {
+        return DrinkSession(
+            series = drinkSeriesRepository.loadSeries(),
+            settings = settingsRepository.loadSettings()
+        )
     }
 
     // Save the updated DrinkRegistrationSeriesModel
