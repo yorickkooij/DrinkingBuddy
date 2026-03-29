@@ -2,7 +2,7 @@
     <string name="app_name">Drinking Buddy</string>
     <string name="hello_world">Hello, %1$s!</string>
     <string name="tile_label">Drinking Buddy Tile</string>
-    <string name="complication_label">Example complication</string>
+    <string name="complication_label">BAC - Blood Alcohol Concentration</string>
 
     <string name="tip_of_the_day">Bier slecht, water goed!</string>
 </resources>

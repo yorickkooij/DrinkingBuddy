@@ -39,15 +39,16 @@ class MainActivity(): ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         setTheme(Theme_DeviceDefault)
-        setContent { WearApp() }
+        val route = intent.getStringExtra("route") ?: "main_screen"
+        setContent { WearApp(initialRoute = route) }
     }
 }
 
 @Composable
-fun WearApp() {
+fun WearApp(initialRoute: String = "main_screen") {
     val navController = rememberNavController()
     val context = LocalContext.current
-    NavHost(navController = navController, startDestination = "main_screen") {
+    NavHost(navController = navController, startDestination = initialRoute) {
         composable("main_screen") {
             PageWrapper(title = "Drinking Buddy") {
                 PageLinkButton(icon = "⚙", label = "Settings",
