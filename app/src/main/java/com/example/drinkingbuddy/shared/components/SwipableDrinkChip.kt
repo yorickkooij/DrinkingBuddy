@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import com.example.drinkingbuddy.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -13,8 +12,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
-import androidx.wear.compose.foundation.RevealValue
-import androidx.wear.compose.foundation.rememberRevealState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.ExperimentalWearMaterialApi
@@ -25,10 +22,10 @@ import androidx.wear.compose.material.SwipeToRevealPrimaryAction
 import androidx.wear.compose.material.SwipeToRevealSecondaryAction
 import androidx.wear.compose.material.SwipeToRevealUndoAction
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.rememberRevealState
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.models.DrinkModel
-import kotlinx.coroutines.launch
 import java.math.RoundingMode
 
 @OptIn(ExperimentalWearFoundationApi::class, ExperimentalWearMaterialApi::class)
@@ -40,7 +37,6 @@ fun ComplexDrinkChip(
     deleteAction: (drink: DrinkModel) -> Unit = {},
     cancelDeleteAction: (drink: DrinkModel) -> Unit = {}
 ) {
-    val scope = rememberCoroutineScope()
     val revealState = rememberRevealState()
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
     val volume = drink.volumeCl.toBigDecimal().setScale(0, RoundingMode.HALF_UP)
@@ -91,7 +87,7 @@ fun ComplexDrinkChip(
             }
         },
 
-        onFullSwipe = { scope.launch { revealState.animateTo(RevealValue.Revealing) } }
+        onFullSwipe = { deleteAction(drink) }
     ) {
         Chip(
             modifier = Modifier.fillMaxWidth(),
