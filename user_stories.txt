@@ -1,0 +1,10 @@
+User Story 1: As a user, I want to quickly register a drink on my smartwatch by selecting from a list of common drinks or by specifying a custom alcohol percentage and volume, so that I can accurately track my alcohol consumption in real time, even when I am on the go.
+
+User Story 2: As a user, I want to see my estimated blood alcohol concentration (BAC) displayed on my watch face and in a dedicated tile, with color-coded feedback, so that I can easily monitor my current BAC level and make informed decisions about my drinking.
+
+User Story 3: As a user, I want the app to keep a history of my drinking events and provide me with weekly and monthly statistics, so that I can review my drinking patterns and set personal goals for healthier habits.
+
+User Story 4: As a user, I want to receive notifications or reminders when my BAC reaches a certain threshold or when it is time to hydrate, so that I can stay safe and maintain my well-being while drinking.
+
+User Story 5: As a user, I want to be able to export my drinking history and BAC data in a common format, such as CSV, so that I can share it with healthcare professionals or keep a personal record for future reference.
+

@@ -1,12 +1,9 @@
 package com.example.drinkingbuddy.complication
 
-import android.content.ComponentName
-import android.graphics.Color
-import android.graphics.drawable.Icon
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
+import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
-import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import com.example.drinkingbuddy.tile.TileServiceEntryPoint
@@ -27,17 +24,11 @@ class BacComplicationService : ComplicationDataSourceService() {
             val settings = settingsRepository.loadSettings()
             val series = seriesRepository.loadSeries()
             val bac = (10 * series.estimateBac(settings)).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
-            val color = when {
-                bac > 0.5f -> Color.parseColor("#FF4081")
-                bac > 0.2f -> Color.parseColor("#F39C12")
-                else -> Color.parseColor("#2ECC71")
-            }
             val bacText = "$bac‰"
             val data = ShortTextComplicationData.Builder(
-                text = ComplicationText.plainText(bacText),
-                contentDescription = ComplicationText.plainText("Blood alcohol concentration")
+                text = PlainComplicationText.Builder(bacText).build(),
+                contentDescription = PlainComplicationText.Builder("Blood alcohol concentration").build()
             ).setTitle(null)
-             .setTextColor(color)
              .build()
             listener.onComplicationData(data)
         }
@@ -45,8 +36,8 @@ class BacComplicationService : ComplicationDataSourceService() {
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         return ShortTextComplicationData.Builder(
-            text = ComplicationText.plainText("0.00‰"),
-            contentDescription = ComplicationText.plainText("Blood alcohol concentration")
+            text = PlainComplicationText.Builder("0.00‰").build(),
+            contentDescription = PlainComplicationText.Builder("Blood alcohol concentration").build()
         ).build()
     }
 }
