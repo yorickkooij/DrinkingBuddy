@@ -12,23 +12,17 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.ExperimentalWearMaterialApi
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.SwipeToRevealChip
-import androidx.wear.compose.material.SwipeToRevealDefaults
-import androidx.wear.compose.material.SwipeToRevealPrimaryAction
-import androidx.wear.compose.material.SwipeToRevealSecondaryAction
-import androidx.wear.compose.material.SwipeToRevealUndoAction
-import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.rememberRevealState
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.SwipeToReveal
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.rememberRevealState
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import java.math.RoundingMode
 
-@OptIn(ExperimentalWearFoundationApi::class, ExperimentalWearMaterialApi::class)
+@OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 fun ComplexDrinkChip(
     drink: DrinkModel,
@@ -41,11 +35,11 @@ fun ComplexDrinkChip(
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
     val volume = drink.volumeCl.toBigDecimal().setScale(0, RoundingMode.HALF_UP)
 
-    SwipeToRevealChip(
+    SwipeToReveal(
         revealState = revealState,
+        onSwipePrimaryAction = { deleteAction(drink) },
         modifier = Modifier.fillMaxWidth()
             .semantics {
-                // Use custom actions to make the primary and secondary actions accessible
                 customActions = listOf(
                         CustomAccessibilityAction("Delete") {
                             deleteAction(drink)
@@ -63,45 +57,27 @@ fun ComplexDrinkChip(
             },
 
         primaryAction = {
-            SwipeToRevealPrimaryAction(
-                revealState = revealState,
-                icon = { Icon(SwipeToRevealDefaults.Delete, "Delete") },
-                label = { Text("Delete") },
-                onClick = { deleteAction(drink) }
-            )
+            Text("🗑")
         },
         undoPrimaryAction = {
-            SwipeToRevealUndoAction(
-                revealState = revealState,
-                label = { Text("Undo") },
-                onClick = { cancelDeleteAction(drink) }
-            )
+            Text("Undo")
         },
-
         secondaryAction = {
-            SwipeToRevealSecondaryAction(
-                revealState = revealState,
-                onClick = { assignToTileSlot(drink) }
-            ) {
-                Icon(painterResource(R.drawable.four_dots), "Assign to Tile Slot")
-            }
+            Icon(painterResource(R.drawable.four_dots), contentDescription = "Assign to Tile Slot")
         },
-
-        onFullSwipe = { deleteAction(drink) }
     ) {
-        Chip(
+        Button(
             modifier = Modifier.fillMaxWidth(),
             onClick = { editAction(drink) },
-            label = @Composable { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            label = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Text(drink.name)
                 Text("${volume}cl")
             } },
-            secondaryLabel = @Composable { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            secondaryLabel = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Text("$units Units")
                 Text("${drink.alcoholPercentage}%")
             } },
             icon = { DisplayDrinkIcon(drink.icon) },
-            colors = ChipDefaults.primaryChipColors()
         )
     }
 }
@@ -113,10 +89,10 @@ fun PreviewComplexDrinkChip() {
     PageWrapper {
         ComplexDrinkChip(
             drink = drink,
-            editAction = { /* Handle edit action */ },
-            assignToTileSlot = { /* Handle cancel edit action */ },
-            deleteAction = { /* Handle delete action */ },
-            cancelDeleteAction = { /* Handle cancel delete action */ }
+            editAction = {},
+            assignToTileSlot = {},
+            deleteAction = {},
+            cancelDeleteAction = {}
         )
     }
 }

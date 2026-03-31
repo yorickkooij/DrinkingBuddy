@@ -31,11 +31,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.LocalTextStyle
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.LocalTextStyle
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -56,45 +55,41 @@ class NumericInputActivity : ComponentActivity() {
             var input by remember { mutableStateOf(currentValue) }
             val focusRequester = remember { FocusRequester() }
 
-            Scaffold {
-                Column(
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                BasicTextField(
+                    value = input,
+                    onValueChange = {
+                        if (it.matches(Regex("^\\d*\\.?\\d{0,2}\\$"))) input = it
+                    },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    BasicTextField(
-                        value = input,
-                        onValueChange = {
-                            if (it.matches(Regex("^\\d*\\.?\\d{0,2}\\$"))) input = it
-                        },
-                        modifier = Modifier
-                            .focusRequester(focusRequester)
-                            .focusable()
-                            .padding(12.dp)
-                            .fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(
-                            fontSize = 24.sp,
-                            textAlign = TextAlign.Center
-                        ),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions.Default.copy(
-                            keyboardType = KeyboardType.Number
-                        )
+                        .focusRequester(focusRequester)
+                        .focusable()
+                        .padding(12.dp)
+                        .fillMaxWidth(),
+                    textStyle = LocalTextStyle.current.copy(
+                        fontSize = 24.sp,
+                        textAlign = TextAlign.Center
+                    ),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        keyboardType = KeyboardType.Number
                     )
-                    Button(
-                        onClick = {
-                            val result = Intent().putExtra("numeric_input", input)
-                            setResult(RESULT_OK, result)
-                            finish()
-                        },
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text("OK")
-                    }
-                }
-
+                )
+                Button(
+                    onClick = {
+                        val result = Intent().putExtra("numeric_input", input)
+                        setResult(RESULT_OK, result)
+                        finish()
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                    label = { Text("OK") }
+                )
             }
 
             // Give rotary focus once everything is composed
@@ -108,7 +103,7 @@ class NumericInputActivity : ComponentActivity() {
     @Composable
     fun NumericInputActivityPreview() {
         Box(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colors.background),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
             BuildLayout("TEST")

@@ -5,10 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
@@ -27,13 +26,13 @@ fun DisplayDrinkRegistrationSeries(
 ) {
     Text(
         text = "Drink Registration",
-        style = MaterialTheme.typography.title2,
+        style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(bottom = 6.dp)
     )
     DrinkRegistrationSeriesSummary(session)
     Text(
         text = "Drinks",
-        style = MaterialTheme.typography.title3,
+        style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
     )
     session.series.drinks.map {
@@ -48,7 +47,7 @@ fun DisplayDrinkRegistrationSeriesList(
 ) {
     Text(
         text = "Drink Registration Series",
-        style = MaterialTheme.typography.title2,
+        style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(bottom = 6.dp)
     )
     sessions.map { DrinkRegistrationSeriesSummary(it, onClick = { onClick(it) }) }
@@ -64,12 +63,11 @@ fun DrinkRegistrationSeriesSummary(
     val time = series.firstDrinkTime()?.toString()?.substring(0, 10)
     val duration = series.totalDuration().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
         .toString()
-    Chip(
+    Button(
         onClick = { onClick(session) },
         label = { Text("$time") },
         secondaryLabel = { Text("$totalUnits Units - $duration hours") },
         icon = { Text("\uD83C\uDF7B") },
-        colors = ChipDefaults.primaryChipColors()
     )
 }
 
@@ -81,12 +79,11 @@ fun DrinkRegistrationChip(
     val drink = drinkRegistration.drink
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
     val time = drinkRegistration.time.toString().substring(11, 16)
-    Chip(
+    Button(
         onClick = { onClick(drinkRegistration) },
         label = { Text(time) },
         secondaryLabel = { Text("${drink.name} ($units Units)") },
         icon = { DisplayDrinkIcon(drink.icon) },
-        colors = ChipDefaults.primaryChipColors()
     )
 }
 

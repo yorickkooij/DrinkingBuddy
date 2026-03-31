@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material3.Button
 import com.example.drinkingbuddy.R
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 
@@ -34,7 +34,7 @@ fun IconPickerScreen(
                 val modifier =
                     if (it == selected) Modifier.border(2.dp, Color(1f,1f,1f,1f), shape = CircleShape)
                     else Modifier
-                Chip(
+                Button(
                     onClick = { onSelect(it) },
                     label = { DisplayDrinkIcon(it, 26) },
                     modifier = modifier

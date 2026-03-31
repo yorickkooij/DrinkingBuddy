@@ -18,8 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.components.PageWrapper
@@ -36,13 +36,13 @@ fun SexSelectorChipRow(
     ) {
         Text(
             "Sex",
-            style = MaterialTheme.typography.title3,
+            style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(end = 8.dp),
             textAlign = TextAlign.Start
         )
         Text(
             "Determines the alcohol breakdown rate constant",
-            style = MaterialTheme.typography.caption3,
+            style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(0.dp),
             textAlign = TextAlign.Center
         )
@@ -50,8 +50,8 @@ fun SexSelectorChipRow(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colors.surface)
-            .border(2.dp, MaterialTheme.colors.primary, RoundedCornerShape(16.dp)),
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -66,7 +66,7 @@ fun SexSelectorChipRow(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (isSelected) MaterialTheme.colors.primary else MaterialTheme.colors.surface)
+                        .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
                         .padding(2.dp)
                         .align(Alignment.CenterVertically)
                         .clickable { onSexSelected(sex) },
@@ -79,13 +79,13 @@ fun SexSelectorChipRow(
                     ) {
                         Text(
                             text = sex.label,
-                            style = MaterialTheme.typography.button,
-                            color = if (isSelected) MaterialTheme.colors.onPrimary else MaterialTheme.colors.onSurface,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = sex.constant.toString(),
-                            style = MaterialTheme.typography.caption1,
-                            color = if (isSelected) MaterialTheme.colors.onPrimary else MaterialTheme.colors.onSurface,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -99,7 +99,6 @@ fun SexSelectorChipRow(
 fun PreviewSexSelectorChipRow() {
     var sex = remember { mutableStateOf(Sex.FEMALE) }
     PageWrapper {
-
         SexSelectorChipRow(selectedSex = sex.value, onSexSelected = { sex.value = it })
     }
 }

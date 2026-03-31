@@ -19,8 +19,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
 import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
@@ -159,7 +159,7 @@ fun PageLinkButton(
     navController: NavController,
     page: String
 ) {
-    Chip(
+    Button(
         icon = { Text(icon) },
         label = { Text(label) },
         secondaryLabel = { Text(secondaryLabel) },

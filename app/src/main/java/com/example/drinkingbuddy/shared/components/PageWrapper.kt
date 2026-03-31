@@ -18,9 +18,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.presentation.theme.DrinkingBuddyTheme
 
 @Composable
@@ -46,7 +46,7 @@ fun PageWrapper(
                 Text(
                     text = title,
                     modifier = Modifier.padding(top = (columnOffset * 0.8f).dp),
-                    style = MaterialTheme.typography.title1
+                    style = MaterialTheme.typography.titleLarge
                 )
             }
 
@@ -56,10 +56,9 @@ fun PageWrapper(
             else {
                 Button(
                     onClick = onBack,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                ) {
-                    Text("Back")
-                }
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    label = { Text("Back") }
+                )
             }
         }
     }

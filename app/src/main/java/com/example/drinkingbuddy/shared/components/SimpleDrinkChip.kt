@@ -5,33 +5,15 @@ import androidx.compose.foundation.layout.Row
 import com.example.drinkingbuddy.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
-import androidx.wear.compose.foundation.RevealValue
-import androidx.wear.compose.foundation.rememberRevealState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.ExperimentalWearMaterialApi
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.SwipeToRevealChip
-import androidx.wear.compose.material.SwipeToRevealDefaults
-import androidx.wear.compose.material.SwipeToRevealPrimaryAction
-import androidx.wear.compose.material.SwipeToRevealSecondaryAction
-import androidx.wear.compose.material.SwipeToRevealUndoAction
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.models.DrinkModel
-import kotlinx.coroutines.launch
 import java.math.RoundingMode
 
-@OptIn(ExperimentalWearFoundationApi::class, ExperimentalWearMaterialApi::class)
 @Composable
 fun SimpleDrinkChip(
     drink: DrinkModel,
@@ -39,19 +21,18 @@ fun SimpleDrinkChip(
 ) {
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
     val volume = drink.volumeCl.toBigDecimal().setScale(0, RoundingMode.HALF_UP)
-    Chip(
+    Button(
         modifier = Modifier.fillMaxWidth(),
         onClick = { onClick(drink) },
-        label = @Composable { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        label = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Text(drink.name)
                 Text("${volume}cl")
             } },
-            secondaryLabel = @Composable { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            secondaryLabel = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Text("$units Units")
                 Text("${drink.alcoholPercentage}%")
             } },
             icon = { DisplayDrinkIcon(drink.icon) },
-            colors = ChipDefaults.primaryChipColors()
         )
     }
 

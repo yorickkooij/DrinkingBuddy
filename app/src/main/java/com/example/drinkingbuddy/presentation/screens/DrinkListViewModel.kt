@@ -23,6 +23,10 @@ class DrinkListViewModel @Inject constructor(
     private var oldList: List<DrinkModel> = emptyList()
 
     init {
+        refreshSettings()
+    }
+
+    fun refreshSettings() {
         viewModelScope.launch {
             _drinkSettings.value = settings.loadSettings()
         }

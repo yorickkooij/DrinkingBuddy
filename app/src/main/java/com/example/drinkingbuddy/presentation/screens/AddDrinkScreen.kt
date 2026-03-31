@@ -14,9 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.Stepper
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Stepper
+import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
 @Composable
@@ -66,10 +66,9 @@ fun QuickAddDrinkScreen(
                 )
                 onAdd(drink)
             },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Add Drink")
-        }
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Add Drink") }
+        )
     }
 }
 

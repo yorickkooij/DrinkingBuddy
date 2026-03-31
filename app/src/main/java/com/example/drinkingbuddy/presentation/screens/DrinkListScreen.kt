@@ -1,12 +1,13 @@
 package com.example.drinkingbuddy.presentation.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ComplexDrinkChip
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.R
@@ -18,6 +19,11 @@ fun DrinkListScreen(
     viewModel: DrinkListViewModel = hiltViewModel()
 ) {
     val drinkSettings by viewModel.drinkSettings.collectAsState()
+
+    // Refresh when returning from other screens (e.g. after editing a drink)
+    LaunchedEffect(Unit) {
+        viewModel.refreshSettings()
+    }
 
     drinkSettings?.let { settings ->
         settings.drinks.forEach { drink ->
@@ -42,6 +48,7 @@ fun DrinkListScreen(
                     iconColor = "#FFF"
                 )
             )
-        }
-    ) { Text("Add Drink", textAlign = TextAlign.Center) }
+        },
+        label = { Text("Add Drink", textAlign = TextAlign.Center) }
+    )
 }

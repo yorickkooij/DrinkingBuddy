@@ -11,9 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.tooling.preview.devices.WearDevices
 
@@ -35,7 +35,7 @@ inline fun <reified T> TextualInputChip(
         }
     }
 
-    Chip(
+    Button(
         onClick = {
             val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
             val remoteInput = RemoteInput.Builder("input")
@@ -52,7 +52,7 @@ inline fun <reified T> TextualInputChip(
 @Composable
 fun DefaultPreview() {
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colors.background),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
         TextualInputChip(
