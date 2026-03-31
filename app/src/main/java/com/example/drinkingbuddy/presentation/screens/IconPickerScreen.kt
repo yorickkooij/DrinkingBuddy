@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
 import com.example.drinkingbuddy.R
+import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 
 fun getAllIconsByPrefix(resourcePrefix: String): List<Int> {
@@ -28,17 +29,21 @@ fun IconPickerScreen(
     selected: Int?,
     onSelect: (Int) -> Unit,
 ) {
-    getAllIconsByPrefix(resourcePrefix).chunked(3).map {
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            it.map {
-                val modifier =
-                    if (it == selected) Modifier.border(2.dp, Color(1f,1f,1f,1f), shape = CircleShape)
-                    else Modifier
-                Button(
-                    onClick = { onSelect(it) },
-                    label = { DisplayDrinkIcon(it, 26) },
-                    modifier = modifier
-                )
+    val iconRows = getAllIconsByPrefix(resourcePrefix).chunked(3)
+
+    ScreenWrapper(title = "Drink Icon") {
+        items(iconRows.size) { rowIndex ->
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                iconRows[rowIndex].map { iconId ->
+                    val modifier =
+                        if (iconId == selected) Modifier.border(2.dp, Color(1f, 1f, 1f, 1f), shape = CircleShape)
+                        else Modifier
+                    Button(
+                        onClick = { onSelect(iconId) },
+                        label = { DisplayDrinkIcon(iconId, 26) },
+                        modifier = modifier
+                    )
+                }
             }
         }
     }

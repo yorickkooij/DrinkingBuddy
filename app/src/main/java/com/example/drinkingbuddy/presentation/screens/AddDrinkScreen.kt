@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Stepper
 import androidx.wear.compose.material3.Text
+import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
 @Composable
@@ -28,47 +29,51 @@ fun QuickAddDrinkScreen(
     var percentageIndex by remember { mutableStateOf(1) } // default to 5%
     var volumeIndex by remember { mutableStateOf(6) } // default to 330ml
 
-    Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = "Alcohol Percentage")
-        Stepper(
-            value = percentageIndex,
-            onValueChange = { percentageIndex = it },
-            valueProgression = 0 until percentageSteps.size,
-            increaseIcon = { Text("+") },
-            decreaseIcon = { Text("-") },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(text = "${percentageSteps[percentageIndex]}%")
-        }
-        Text(text = "Volume")
-        Stepper(
-            value = volumeIndex,
-            onValueChange = { volumeIndex = it },
-            valueProgression = 0 until volumeSteps.size,
-            increaseIcon = { Text("+") },
-            decreaseIcon = { Text("-") },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(text = "${volumeSteps[volumeIndex]} ml")
-        }
-        Button(
-            onClick = {
-                val drink = DrinkModel(
-                    name = "Custom",
-                    icon = null,
-                    iconColor = "#CCCCCC",
-                    alcoholPercentage = percentageSteps[percentageIndex],
-                    volumeCl = volumeSteps[volumeIndex] / 10f
+    ScreenWrapper(title = "Quick Add Drink") {
+        item {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(text = "Alcohol Percentage")
+                Stepper(
+                    value = percentageIndex,
+                    onValueChange = { percentageIndex = it },
+                    valueProgression = 0 until percentageSteps.size,
+                    increaseIcon = { Text("+") },
+                    decreaseIcon = { Text("-") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "${percentageSteps[percentageIndex]}%")
+                }
+                Text(text = "Volume")
+                Stepper(
+                    value = volumeIndex,
+                    onValueChange = { volumeIndex = it },
+                    valueProgression = 0 until volumeSteps.size,
+                    increaseIcon = { Text("+") },
+                    decreaseIcon = { Text("-") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "${volumeSteps[volumeIndex]} ml")
+                }
+                Button(
+                    onClick = {
+                        val drink = DrinkModel(
+                            name = "Custom",
+                            icon = null,
+                            iconColor = "#CCCCCC",
+                            alcoholPercentage = percentageSteps[percentageIndex],
+                            volumeCl = volumeSteps[volumeIndex] / 10f
+                        )
+                        onAdd(drink)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Add Drink") }
                 )
-                onAdd(drink)
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Add Drink") }
-        )
+            }
+        }
     }
 }
 

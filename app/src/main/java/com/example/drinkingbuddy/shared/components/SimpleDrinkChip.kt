@@ -40,7 +40,7 @@ fun SimpleDrinkChip(
 @Composable
 fun PreviewSimpleDrinkChip() {
     val drink = DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
-    PageWrapper {
-        SimpleDrinkChip(drink = drink)
+    ScreenWrapper {
+        item { SimpleDrinkChip(drink = drink) }
     }
 }

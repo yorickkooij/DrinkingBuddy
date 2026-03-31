@@ -9,6 +9,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ComplexDrinkChip
+import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.R
 
@@ -25,30 +26,35 @@ fun DrinkListScreen(
         viewModel.refreshSettings()
     }
 
-    drinkSettings?.let { settings ->
-        settings.drinks.forEach { drink ->
-            ComplexDrinkChip(
-                drink = drink,
-                editAction = { onEdit(drink) },
-                assignToTileSlot = { onAssign(drink) },
-                deleteAction = { viewModel.deleteDrink(drink) },
-                cancelDeleteAction = { viewModel.undoDelete(drink) }
+    ScreenWrapper(title = "Drink List") {
+        drinkSettings?.let { settings ->
+            items(settings.drinks.size) { index ->
+                val drink = settings.drinks[index]
+                ComplexDrinkChip(
+                    drink = drink,
+                    editAction = { onEdit(drink) },
+                    assignToTileSlot = { onAssign(drink) },
+                    deleteAction = { viewModel.deleteDrink(drink) },
+                    cancelDeleteAction = { viewModel.undoDelete(drink) }
+                )
+            }
+        }
+
+        item {
+            Button(
+                onClick = {
+                    onEdit(
+                        DrinkModel(
+                            name = "New drink",
+                            alcoholPercentage = 5f,
+                            volumeCl = 33f,
+                            icon = R.drawable.drink001,
+                            iconColor = "#FFF"
+                        )
+                    )
+                },
+                label = { Text("Add Drink", textAlign = TextAlign.Center) }
             )
         }
     }
-
-    Button(
-        onClick = {
-            onEdit(
-                DrinkModel(
-                    name = "New drink",
-                    alcoholPercentage = 5f,
-                    volumeCl = 33f,
-                    icon = R.drawable.drink001,
-                    iconColor = "#FFF"
-                )
-            )
-        },
-        label = { Text("Add Drink", textAlign = TextAlign.Center) }
-    )
 }

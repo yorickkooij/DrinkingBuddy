@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.components.input.DrinkIconInputChip
 import com.example.drinkingbuddy.shared.components.input.TextualInputChip
 import com.example.drinkingbuddy.shared.models.DrinkModel
@@ -25,45 +26,53 @@ fun DrinkConfigScreen(
 
     val saveDrink: (DrinkModel) -> Unit = { viewModel.saveDrink(it) }
 
-    currentSettings?.let { settings ->
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            TextualInputChip<String>(
-                label = "Name",
-                showLabel = false,
-                value = drinkState?.name,
-                display = { it ?: "" },
-                convert = { it },
-                onChange = {
-                    saveDrink((drinkState!!).copy(name = it ?: drinkState?.name ?: ""))
-                })
-            DrinkIconInputChip(
-                navController,
-                value = drinkState?.icon,
-                onChange = {
-                    saveDrink((drinkState!!).copy(icon = it))
-                })
+    ScreenWrapper(title = "Edit Drink") {
+        currentSettings?.let { settings ->
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    TextualInputChip<String>(
+                        label = "Name",
+                        showLabel = false,
+                        value = drinkState?.name,
+                        display = { it ?: "" },
+                        convert = { it },
+                        onChange = {
+                            saveDrink((drinkState!!).copy(name = it ?: drinkState?.name ?: ""))
+                        })
+                    DrinkIconInputChip(
+                        navController,
+                        value = drinkState?.icon,
+                        onChange = {
+                            saveDrink((drinkState!!).copy(icon = it))
+                        })
+                }
+            }
+
+            item {
+                TextualInputChip<Float>(
+                    label = "Volume (cl)",
+                    value = drinkState?.volumeCl,
+                    convert = { it.toFloatOrNull() },
+                    display = { it?.toString() ?: "" },
+                    onChange = {
+                        saveDrink((drinkState!!).copy(volumeCl = it ?: 0f))
+                    })
+            }
+
+            item {
+                TextualInputChip<Float>(
+                    label = "Alcohol (%)",
+                    value = drinkState?.alcoholPercentage,
+                    convert = { it.toFloatOrNull() },
+                    display = { it?.toString() ?: "" },
+                    onChange = {
+                        saveDrink((drinkState!!).copy(alcoholPercentage = it ?: 0f))
+                    })
+            }
         }
-
-        TextualInputChip<Float>(
-            label = "Volume (cl)",
-            value = drinkState?.volumeCl,
-            convert = { it.toFloatOrNull() },
-            display = { it?.toString() ?: "" },
-            onChange = {
-                saveDrink((drinkState!!).copy(volumeCl = it ?: 0f))
-            })
-
-        TextualInputChip<Float>(
-            label = "Alcohol (%)",
-            value = drinkState?.alcoholPercentage,
-            convert = { it.toFloatOrNull() },
-            display = { it?.toString() ?: "" },
-            onChange = {
-                saveDrink((drinkState!!).copy(alcoholPercentage = it ?: 0f))
-            })
     }
 }
 

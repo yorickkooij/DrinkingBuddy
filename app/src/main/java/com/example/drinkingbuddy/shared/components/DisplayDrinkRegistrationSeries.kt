@@ -100,8 +100,8 @@ fun PreviewDisplayDrinkRegistrationSeries() {
     )
     val series = DrinkRegistrationSeriesModel(listOf(drink, drink2))
     val session = DrinkSession(series, DrinkSettings())
-    PageWrapper {
-        DisplayDrinkRegistrationSeries(session)
+    ScreenWrapper {
+        item { DisplayDrinkRegistrationSeries(session) }
     }
 
 }

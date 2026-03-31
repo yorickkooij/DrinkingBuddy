@@ -86,13 +86,15 @@ fun ComplexDrinkChip(
 @Composable
 fun PreviewComplexDrinkChip() {
     val drink = DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
-    PageWrapper {
-        ComplexDrinkChip(
+    ScreenWrapper {
+        item {
+            ComplexDrinkChip(
             drink = drink,
             editAction = {},
             assignToTileSlot = {},
             deleteAction = {},
             cancelDeleteAction = {}
         )
+        }
     }
 }

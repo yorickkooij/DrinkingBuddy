@@ -22,7 +22,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.tooling.preview.devices.WearDevices
-import com.example.drinkingbuddy.shared.components.PageWrapper
+import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.models.Sex
 
 @Composable
@@ -98,8 +98,8 @@ fun SexSelectorChipRow(
 @Composable
 fun PreviewSexSelectorChipRow() {
     var sex = remember { mutableStateOf(Sex.FEMALE) }
-    PageWrapper {
-        SexSelectorChipRow(selectedSex = sex.value, onSexSelected = { sex.value = it })
+    ScreenWrapper {
+        item { SexSelectorChipRow(selectedSex = sex.value, onSexSelected = { sex.value = it }) }
     }
 }
 
