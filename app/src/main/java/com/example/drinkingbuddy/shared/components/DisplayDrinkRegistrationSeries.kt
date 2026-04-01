@@ -54,7 +54,7 @@ fun DrinkRegistrationSeriesSummary(
     modifier: Modifier = Modifier
 ) {
     val series = session.series
-    val totalUnits = series.totalAlcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
+    val drinkCount = series.drinks.size
     val dayFormatter = if (isActive)
         DateTimeFormatter.ofPattern("d MMMM (EEEE)", Locale.getDefault())
     else
@@ -78,7 +78,8 @@ fun DrinkRegistrationSeriesSummary(
         onClick = { onClick(session) },
         colors = colors,
         label = { Text(dayLabel) },
-        secondaryLabel = { Text(if (isActive) "$totalUnits Units · Active" else "$totalUnits Units - $duration hours") },
+        secondaryLabel = { Text(if (isActive) "$drinkCount drink${if (drinkCount != 1) "s" else ""} · Active"
+            else "$drinkCount drink${if (drinkCount != 1) "s" else ""} · $duration hours") },
         icon = { Text(arrow) },
     )
 }
