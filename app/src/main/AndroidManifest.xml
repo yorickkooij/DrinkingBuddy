@@ -36,10 +36,10 @@
                 android:resource="@drawable/drink001" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="60" /> <!-- update every minute -->
+                android:value="30" /> <!-- update every 30 seconds -->
             <meta-data
                 android:name="androidx.wear.watchface.complications.datasource.UPDATE_PERIOD_SECONDS"
-                android:value="60" />
+                android:value="30" />
         </service>
         <service
             android:name=".tile.MainTileService"
@@ -73,6 +73,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".shared.numericInput.NumericInputActivity"
+            android:exported="false"
+            android:taskAffinity="" />
 
         <activity
             android:name=".RegisterDrinkActivity"

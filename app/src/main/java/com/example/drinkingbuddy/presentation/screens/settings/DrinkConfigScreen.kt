@@ -8,6 +8,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.components.input.DrinkIconInputChip
+import com.example.drinkingbuddy.shared.components.input.NumericInputChip
 import com.example.drinkingbuddy.shared.components.input.TextualInputChip
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
@@ -52,22 +53,26 @@ fun DrinkConfigScreen(
             }
 
             item {
-                TextualInputChip<Float>(
+                NumericInputChip<Float>(
                     label = "Volume (cl)",
                     value = drinkState?.volumeCl,
                     convert = { it.toFloatOrNull() },
                     display = { it?.toString() ?: "" },
+                    secondaryLabel = "cl",
+                    allowDecimal = true,
                     onChange = {
                         saveDrink((drinkState!!).copy(volumeCl = it ?: 0f))
                     })
             }
 
             item {
-                TextualInputChip<Float>(
+                NumericInputChip<Float>(
                     label = "Alcohol (%)",
                     value = drinkState?.alcoholPercentage,
                     convert = { it.toFloatOrNull() },
                     display = { it?.toString() ?: "" },
+                    secondaryLabel = "%",
+                    allowDecimal = true,
                     onChange = {
                         saveDrink((drinkState!!).copy(alcoholPercentage = it ?: 0f))
                     })

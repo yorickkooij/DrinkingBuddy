@@ -42,7 +42,10 @@ class BacComplicationService : ComplicationDataSourceService() {
             )
             val bac = (10 * session.estimateBac()).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toFloat()
 
+            // FLAG_ACTIVITY_NEW_TASK is required when launching from a Service/ComplicationService context
+            @Suppress("IntentWithNullActionLaunch")
             val intent = Intent(applicationContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("route", "register_drink")
             }
             val tapAction = PendingIntent.getActivity(

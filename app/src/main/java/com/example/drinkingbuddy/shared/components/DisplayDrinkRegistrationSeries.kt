@@ -1,11 +1,16 @@
 package com.example.drinkingbuddy.shared.components
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.ChildButton
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
@@ -15,75 +20,87 @@ import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
 import com.example.drinkingbuddy.shared.models.DrinkSession
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.example.drinkingbuddy.R
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.models.DrinkSettings
 
 @Composable
-fun DisplayDrinkRegistrationSeries(
-    session: DrinkSession,
-    onClick: (DrinkRegistrationModel) -> Unit = {}
+fun MonthHeaderChip(
+    monthLabel: String,
+    sessionCount: Int,
+    isExpanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Text(
-        text = "Drink Registration",
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(bottom = 6.dp)
+    val arrow = if (isExpanded) "▼" else "▶"
+    Button(
+        modifier = modifier.fillMaxWidth(),
+        onClick = onClick,
+        label = { Text(monthLabel) },
+        secondaryLabel = { Text("$sessionCount session${if (sessionCount != 1) "s" else ""}") },
+        icon = { Text(arrow) },
     )
-    DrinkRegistrationSeriesSummary(session)
-    Text(
-        text = "Drinks",
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
-    )
-    session.series.drinks.map {
-        DrinkRegistrationChip(it, onClick = { onClick(it) })
-    }
-}
-
-@Composable
-fun DisplayDrinkRegistrationSeriesList(
-    sessions: List<DrinkSession>,
-    onClick: (session: DrinkSession) -> Unit = {}
-) {
-    Text(
-        text = "Drink Registration Series",
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(bottom = 6.dp)
-    )
-    sessions.map { DrinkRegistrationSeriesSummary(it, onClick = { onClick(it) }) }
 }
 
 @Composable
 fun DrinkRegistrationSeriesSummary(
     session: DrinkSession,
-    onClick: (session: DrinkSession) -> Unit = {}
+    isExpanded: Boolean = false,
+    isActive: Boolean = false,
+    onClick: (session: DrinkSession) -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val series = session.series
     val totalUnits = series.totalAlcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
-    val time = series.firstDrinkTime()?.toString()?.substring(0, 10)
+    val dayFormatter = if (isActive)
+        DateTimeFormatter.ofPattern("d MMMM (EEEE)", Locale.getDefault())
+    else
+        DateTimeFormatter.ofPattern("d (EEEE)", Locale.getDefault())
+    val dayLabel = series.firstDrinkTime()
+        ?.atZone(ZoneId.systemDefault())
+        ?.format(dayFormatter) ?: "Unknown"
     val duration = series.totalDuration().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
         .toString()
-    Button(
+    val arrow = if (isExpanded) "▼" else "▶"
+
+    val activeGreen = Color(0xFF2E7D32)
+    val activeGreenOnContainer = Color(0xFFA5D6A7)
+    val colors = if (isActive) ButtonDefaults.filledTonalButtonColors(
+        containerColor = activeGreen,
+        contentColor = activeGreenOnContainer
+    ) else ButtonDefaults.filledTonalButtonColors()
+
+    FilledTonalButton(
+        modifier = modifier.fillMaxWidth(),
         onClick = { onClick(session) },
-        label = { Text("$time") },
-        secondaryLabel = { Text("$totalUnits Units - $duration hours") },
-        icon = { Text("\uD83C\uDF7B") },
+        colors = colors,
+        label = { Text(dayLabel) },
+        secondaryLabel = { Text(if (isActive) "$totalUnits Units · Active" else "$totalUnits Units - $duration hours") },
+        icon = { Text(arrow) },
     )
 }
 
 @Composable
 fun DrinkRegistrationChip(
     drinkRegistration: DrinkRegistrationModel,
-    onClick: (drinkRegistration: DrinkRegistrationModel) -> Unit = {}
+    onClick: (drinkRegistration: DrinkRegistrationModel) -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
     val drink = drinkRegistration.drink
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
     val time = drinkRegistration.time.toString().substring(11, 16)
-    Button(
+    ChildButton(
+        modifier = modifier.fillMaxWidth(),
         onClick = { onClick(drinkRegistration) },
-        label = { Text(time) },
-        secondaryLabel = { Text("${drink.name} ($units Units)") },
-        icon = { DisplayDrinkIcon(drink.icon) },
+        label = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text(time)
+            Text("$units u")
+        } },
+        secondaryLabel = { Text(drink.name) },
+        icon = { DisplayDrinkIcon(drink.icon, tint = MaterialTheme.colorScheme.onSurface) },
     )
 }
 
@@ -101,7 +118,10 @@ fun PreviewDisplayDrinkRegistrationSeries() {
     val series = DrinkRegistrationSeriesModel(listOf(drink, drink2))
     val session = DrinkSession(series, DrinkSettings())
     ScreenWrapper {
-        item { DisplayDrinkRegistrationSeries(session) }
+        item { MonthHeaderChip("April 2026", 1, true, {}) }
+        item { DrinkRegistrationSeriesSummary(session, true) }
+        item { DrinkRegistrationChip(drink) }
+        item { DrinkRegistrationChip(drink2) }
     }
 
 }

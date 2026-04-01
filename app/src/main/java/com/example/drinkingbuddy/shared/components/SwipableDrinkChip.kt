@@ -1,7 +1,10 @@
 package com.example.drinkingbuddy.shared.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import com.example.drinkingbuddy.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -63,7 +66,14 @@ fun ComplexDrinkChip(
             Text("Undo")
         },
         secondaryAction = {
-            Icon(painterResource(R.drawable.four_dots), contentDescription = "Assign to Tile Slot")
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { assignToTileSlot(drink) },
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                Icon(painterResource(R.drawable.four_dots), contentDescription = "Assign to Tile Slot")
+            }
         },
     ) {
         Button(

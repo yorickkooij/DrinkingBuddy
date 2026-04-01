@@ -9,30 +9,37 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavController
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
 import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkRegisterScreen
-import com.example.drinkingbuddy.presentation.screens.DrinkSeriesScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesListScreen
 import com.example.drinkingbuddy.presentation.screens.IconPickerScreen
 import com.example.drinkingbuddy.presentation.screens.settings.DrinkConfigScreen
 import com.example.drinkingbuddy.presentation.screens.settings.SettingsScreen
 import com.example.drinkingbuddy.presentation.theme.DrinkingBuddyTheme
-import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import dagger.hilt.android.AndroidEntryPoint
 
 
@@ -64,26 +71,58 @@ fun WearApp(initialRoute: String = "main_screen") {
         AppScaffold {
             NavHost(navController = navController, startDestination = initialRoute) {
                 composable("main_screen") {
-                    ScreenWrapper(title = "Drinking Buddy") {
-                        item {
-                            PageLinkButton(icon = "⚙", label = "Settings",
-                                secondaryLabel = "Set your preferences here", navController = navController,
-                                page = "settings")
-                        }
-                        item {
-                            PageLinkButton(icon = "\uD83D\uDCCB", label = "Manage Drinks",
-                                secondaryLabel = "View and edit drink presets", navController = navController,
-                                page = "drink_list")
-                        }
-                        item {
-                            PageLinkButton(icon = "\uD83D\uDCC8", label = "Drinking History",
-                                secondaryLabel = "View previous drinking sessions", navController = navController,
-                                page = "series_list")
-                        }
-                        item {
-                            PageLinkButton(icon = "\uD83C\uDF7A", label = "Register Drink",
-                                secondaryLabel = "Quickly log a drink", navController = navController,
-                                page = "register_drink")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp)
+                    ) {
+                        Text(
+                            text = "Drinking Buddy",
+                            style = MaterialTheme.typography.titleSmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                                .padding(top = 24.dp)
+                        )
+                        Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Button(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { navController.navigate("register_drink") },
+                                    label = { Text("Register Drink") },
+                                    // icon = { Text("🍺") }
+                                )
+                                Button(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { navController.navigate("drink_list") },
+                                    label = { Text("Manage Drinks") },
+                                    // icon = { Text("📋") }
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Button(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { navController.navigate("series_list") },
+                                    label = { Text("History") },
+                                    // icon = { Text("📈") }
+                                )
+                                Button(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { navController.navigate("settings") },
+                                    label = { Text("Settings") },
+                                    // icon = { Text("⚙") }
+                                )
+                            }
                         }
                     }
                 }
@@ -108,15 +147,7 @@ fun WearApp(initialRoute: String = "main_screen") {
                     )
                 }
                 composable("series_list") {
-                    DrinkSeriesListScreen(
-                        onDrinkSeriesSelected = { session ->
-                            navController.navigate("series_list/${session.series.id}")
-                        }
-                    )
-                }
-                composable("series_list/{seriesId}") { backStackEntry ->
-                    val seriesId = backStackEntry.arguments?.getString("seriesId")!!
-                    DrinkSeriesScreen(drinkSeriesID = seriesId)
+                    DrinkSeriesListScreen()
                 }
                 composable("register_drink") {
                     DrinkRegisterScreen(onRegister = {
@@ -148,22 +179,6 @@ fun WearApp(initialRoute: String = "main_screen") {
     }
 }
 
-@Composable
-fun PageLinkButton(
-    icon: String,
-    label: String,
-    secondaryLabel: String,
-    navController: NavController,
-    page: String
-) {
-    Button(
-        icon = { Text(icon) },
-        label = { Text(label) },
-        secondaryLabel = { Text(secondaryLabel) },
-        onClick = { navController.navigate(page) },
-        modifier = Modifier.fillMaxSize()
-    )
-}
 
 @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
 @Composable

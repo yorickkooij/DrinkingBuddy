@@ -30,23 +30,12 @@ fun SexSelectorChipRow(
     selectedSex: Sex,
     onSexSelected: (Sex) -> Unit
 ) {
-    Row(
-        modifier = Modifier.padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            "Sex",
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(end = 8.dp),
-            textAlign = TextAlign.Start
-        )
-        Text(
-            "Determines the alcohol breakdown rate constant",
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(0.dp),
-            textAlign = TextAlign.Center
-        )
-    }
+    Text(
+        "Alcohol breakdown rate",
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.padding(0.dp),
+        textAlign = TextAlign.Center
+    )
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))

@@ -1,10 +1,13 @@
 package com.example.drinkingbuddy.shared.repositories
 
+import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.wear.tiles.TileService
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.example.drinkingbuddy.complication.BacComplicationService
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
 import com.example.drinkingbuddy.tile.MainTileService
 import kotlinx.coroutines.flow.first
@@ -40,6 +43,9 @@ class DrinkSeriesRepository @Inject constructor (
             data[ACTIVE_SERIES_KEY] = jsonString
         }.also {
             TileService.getUpdater(context).requestUpdate(MainTileService::class.java)
+            ComplicationDataSourceUpdateRequester
+                .create(context, ComponentName(context, BacComplicationService::class.java))
+                .requestUpdateAll()
         }
     }
 
@@ -51,7 +57,7 @@ class DrinkSeriesRepository @Inject constructor (
         Log.d("DrinkSeriesRepository", "active series json: $jsonString")
         if (jsonString.isNullOrBlank()) {
             Log.d("DrinkSeriesRepository", "creating new drinkseries")
-            var series = DrinkRegistrationSeriesModel()
+            val series = DrinkRegistrationSeriesModel()
             saveSeries(series)
             return series
         }

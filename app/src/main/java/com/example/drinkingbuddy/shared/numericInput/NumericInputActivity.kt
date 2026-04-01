@@ -5,34 +5,34 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.LocalTextStyle
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
@@ -43,70 +43,164 @@ class NumericInputActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val inputLabel = intent.getStringExtra("label") ?: "Enter number"
         val currentValue = intent.getStringExtra("value") ?: ""
+        val inputLabel = intent.getStringExtra("label") ?: ""
+        val allowDecimal = intent.getBooleanExtra("allow_decimal", true)
 
-        setContent { BuildLayout(currentValue) }
-    }
-
-    @Composable
-    fun BuildLayout(currentValue: String) {
-        MaterialTheme {
-            var input by remember { mutableStateOf(currentValue) }
-            val focusRequester = remember { FocusRequester() }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                BasicTextField(
-                    value = input,
-                    onValueChange = {
-                        if (it.matches(Regex("^\\d*\\.?\\d{0,2}\\$"))) input = it
-                    },
-                    modifier = Modifier
-                        .focusRequester(focusRequester)
-                        .focusable()
-                        .padding(12.dp)
-                        .fillMaxWidth(),
-                    textStyle = LocalTextStyle.current.copy(
-                        fontSize = 24.sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    )
-                )
-                Button(
-                    onClick = {
-                        val result = Intent().putExtra("numeric_input", input)
-                        setResult(RESULT_OK, result)
+        setContent {
+            MaterialTheme {
+                NumericKeypad(
+                    initialValue = currentValue,
+                    label = inputLabel,
+                    allowDecimal = allowDecimal,
+                    onConfirm = { value ->
+                        setResult(RESULT_OK, Intent().putExtra("numeric_input", value))
                         finish()
-                    },
-                    modifier = Modifier.padding(top = 8.dp),
-                    label = { Text("OK") }
+                    }
                 )
-            }
-
-            // Give rotary focus once everything is composed
-            LaunchedEffect(Unit) {
-                focusRequester.requestFocus()
             }
         }
     }
+}
 
-    @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
-    @Composable
-    fun NumericInputActivityPreview() {
-        Box(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.Center
+@Composable
+fun NumericKeypad(
+    initialValue: String = "",
+    label: String = "",
+    allowDecimal: Boolean = true,
+    onConfirm: (String) -> Unit
+) {
+    var input by remember { mutableStateOf(initialValue) }
+    val buttonSize = 38.dp
+    val spacing = 3.dp
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // Display — label + value
+        Text(
+            text = if (label.isNotEmpty()) "$label: ${input.ifEmpty { "0" }}" else input.ifEmpty { "0" },
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+        )
+
+        // Digit grid (left) + tall confirm button (right)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            modifier = Modifier
+                .height(IntrinsicSize.Min)
+                .padding(start = buttonSize / 2)
         ) {
-            BuildLayout("TEST")
+            // Left: 3×3 digits + bottom row (decimal / 0 / backspace)
+            Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+                for (row in 0..2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                        for (col in 1..3) {
+                            val digit = row * 3 + col
+                            FilledTonalButton(
+                                onClick = { input += digit.toString() },
+                                modifier = Modifier.size(buttonSize),
+                                contentPadding = PaddingValues(0.dp),
+                                label = {
+                                    Text(
+                                        "$digit",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                // Bottom row: decimal · 0 · backspace
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                    if (allowDecimal) {
+                        FilledTonalButton(
+                            onClick = { if (!input.contains('.')) input += '.' },
+                            enabled = !input.contains('.'),
+                            modifier = Modifier.size(buttonSize),
+                            contentPadding = PaddingValues(0.dp),
+                            label = {
+                                Text(
+                                    ".",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        )
+                    } else {
+                        Box(modifier = Modifier.size(buttonSize))
+                    }
+                    FilledTonalButton(
+                        onClick = { input += "0" },
+                        modifier = Modifier.size(buttonSize),
+                        contentPadding = PaddingValues(0.dp),
+                        label = {
+                            Text(
+                                "0",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    )
+                    FilledTonalButton(
+                        onClick = { input = input.dropLast(1) },
+                        modifier = Modifier.size(buttonSize),
+                        contentPadding = PaddingValues(0.dp),
+                        label = {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Backspace",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Right: confirm button — 2-button height, centred within the grid
+            Box(
+                modifier = Modifier
+                    .width(buttonSize)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                Button(
+                    onClick = { onConfirm(input) },
+                    modifier = Modifier
+                        .width(buttonSize)
+                        .height(buttonSize * 2 + spacing),
+                    contentPadding = PaddingValues(0.dp),
+                    label = {
+                        Text(
+                            "✓",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                )
+            }
         }
+    }
+}
+
+@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
+@Composable
+fun NumericInputActivityPreview() {
+    Box(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        NumericKeypad(initialValue = "1.5") {}
     }
 }

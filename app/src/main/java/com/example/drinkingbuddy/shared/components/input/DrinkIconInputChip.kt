@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -59,7 +61,8 @@ fun DrinkIconInputChip(
 @Composable
 fun DisplayDrinkIcon(
     icon: Int?,
-    size: Int = 24
+    size: Int = 24,
+    tint: Color? = null
 ) {
     val context = LocalContext.current
     val safeIcon = remember(icon) {
@@ -75,7 +78,8 @@ fun DisplayDrinkIcon(
     Image(
         painter = painterResource(safeIcon),
         contentDescription = null,
-        modifier = Modifier.size(size.dp)
+        modifier = Modifier.size(size.dp),
+        colorFilter = tint?.let { ColorFilter.tint(it) }
     )
 }
 
