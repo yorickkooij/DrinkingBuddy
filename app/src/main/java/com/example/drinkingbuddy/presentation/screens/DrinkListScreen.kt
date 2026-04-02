@@ -48,7 +48,7 @@ fun DrinkListScreen(
                             name = "New drink",
                             alcoholPercentage = 5f,
                             volumeCl = 33f,
-                            icon = R.drawable.drink001,
+                            icon = "drink001",
                             iconColor = "#FFF"
                         )
                     )

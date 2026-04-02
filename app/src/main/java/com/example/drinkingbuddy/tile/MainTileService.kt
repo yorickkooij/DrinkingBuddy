@@ -43,7 +43,6 @@ import androidx.wear.protolayout.TimelineBuilders.TimelineEntry
 import androidx.wear.tiles.RequestBuilders.ResourcesRequest
 import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
-import com.example.drinkingbuddy.R
 import com.example.drinkingbuddy.presentation.screens.getAllIconsByPrefix
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
@@ -78,12 +77,12 @@ private fun resources(requestParams: ResourcesRequest): Resources {
     val icons = getAllIconsByPrefix("drink")
     val builder = Resources.Builder()
     builder.setVersion(RESOURCES_VERSION)
-    icons.forEach { builder.addIdToImageMapping(
-        it.toString(),
+    icons.forEach { (name, resId) -> builder.addIdToImageMapping(
+        name,
         ImageResource.Builder()
             .setAndroidResourceByResId(
                 AndroidImageResourceByResId.Builder()
-                    .setResourceId(it)
+                    .setResourceId(resId)
                     .build()
             ).build()
     ) }
@@ -168,7 +167,7 @@ private fun makeDrinkButton(context: Context, drink: DrinkModel?, enabled: Boole
     val button = Button.Builder(context, clickable).setSize(64f)
     if (drink?.icon != null) {
         val iconImage = Image.Builder()
-            .setResourceId(drink.icon.toString())
+            .setResourceId(drink.icon)
             .setWidth(dp(36f))
             .setHeight(dp(36f))
         if (overrideColor != null) {
@@ -229,8 +228,8 @@ fun tilePreview(context: Context) = TilePreviewData(::resources) {
         session = DrinkSession(
             settings = FakeDrinkSettingsRepository().FakeDrinkSettings(),
             series = DrinkRegistrationSeriesModel(drinks = listOf(
-                DrinkRegistrationModel(DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)),
-                DrinkRegistrationModel(DrinkModel("Whiskey", R.drawable.drink006, "#800080", 40.0f, 50.0f)),
+                DrinkRegistrationModel(DrinkModel("Beer", "drink001", "#FFD700", 5.0f, 33.0f)),
+                DrinkRegistrationModel(DrinkModel("Whiskey", "drink006", "#800080", 40.0f, 50.0f)),
             ))
         )
     )

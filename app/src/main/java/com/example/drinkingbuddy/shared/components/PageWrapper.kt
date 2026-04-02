@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
@@ -20,9 +21,17 @@ fun ScreenWrapper(
     title: String? = null,
     itemSpacing: Dp = 4.dp,
     titleContentSpacing: Dp = 2.dp,
+    initialTopItemIndex: Int = 0,
     content: TransformingLazyColumnScope.() -> Unit
 ) {
     val columnState = rememberTransformingLazyColumnState()
+
+    if (initialTopItemIndex > 0) {
+        LaunchedEffect(Unit) {
+            columnState.scrollToItem(initialTopItemIndex)
+        }
+    }
+
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val topPadding = if (title != null) (screenHeight * 0.05f).dp else (screenHeight * 0.15f).dp
     val sidePadding = (screenHeight * 0.05f).dp

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,7 +30,11 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwipeToReveal
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberRevealState
+import androidx.wear.compose.material3.RevealValue
 import androidx.wear.tooling.preview.devices.WearDevices
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
@@ -129,10 +138,18 @@ fun SwipableSeriesSummary(
     modifier: Modifier = Modifier
 ) {
     val revealState = rememberRevealState()
+    val coroutineScope = rememberCoroutineScope()
+    var deleteJob by remember { mutableStateOf<Job?>(null) }
 
     SwipeToReveal(
         revealState = revealState,
-        onSwipePrimaryAction = { onDeleteAction(session) },
+        onSwipePrimaryAction = {
+            deleteJob?.cancel()
+            deleteJob = coroutineScope.launch {
+                delay(3000)
+                onDeleteAction(session)
+            }
+        },
         modifier = modifier.fillMaxWidth()
             .semantics {
                 customActions = listOf(
@@ -146,8 +163,21 @@ fun SwipableSeriesSummary(
                     },
                 )
             },
-        primaryAction = { Text("🗑") },
-        undoPrimaryAction = { Text("Undo") },
+        primaryAction = {
+            Text("🗑")
+        },
+        undoPrimaryAction = {
+            Text(
+                "Undo",
+                modifier = Modifier.clickable {
+                    deleteJob?.cancel()
+                    deleteJob = null
+                    coroutineScope.launch {
+                        revealState.animateTo(RevealValue.Covered)
+                    }
+                }
+            )
+        },
         secondaryAction = {
             Box(
                 modifier = Modifier
@@ -179,10 +209,18 @@ fun SwipableDrinkRegistrationChip(
     modifier: Modifier = Modifier
 ) {
     val revealState = rememberRevealState()
+    val coroutineScope = rememberCoroutineScope()
+    var deleteJob by remember { mutableStateOf<Job?>(null) }
 
     SwipeToReveal(
         revealState = revealState,
-        onSwipePrimaryAction = { onDeleteAction(drinkRegistration) },
+        onSwipePrimaryAction = {
+            deleteJob?.cancel()
+            deleteJob = coroutineScope.launch {
+                delay(3000)
+                onDeleteAction(drinkRegistration)
+            }
+        },
         modifier = modifier.fillMaxWidth()
             .semantics {
                 customActions = listOf(
@@ -192,8 +230,21 @@ fun SwipableDrinkRegistrationChip(
                     },
                 )
             },
-        primaryAction = { Text("🗑") },
-        undoPrimaryAction = { Text("Undo") },
+        primaryAction = {
+            Text("🗑")
+        },
+        undoPrimaryAction = {
+            Text(
+                "Undo",
+                modifier = Modifier.clickable {
+                    deleteJob?.cancel()
+                    deleteJob = null
+                    coroutineScope.launch {
+                        revealState.animateTo(RevealValue.Covered)
+                    }
+                }
+            )
+        },
     ) {
         DrinkRegistrationChip(
             drinkRegistration = drinkRegistration,
@@ -205,11 +256,11 @@ fun SwipableDrinkRegistrationChip(
 @Composable
 fun PreviewDisplayDrinkRegistrationSeries() {
     val drink = DrinkRegistrationModel(
-        drink = DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f),
+        drink = DrinkModel("Beer", "drink001", "#FFD700", 5.0f, 33.0f),
         time = Instant.now().minusSeconds((3600 * 1.5).toLong())
     )
     val drink2 = DrinkRegistrationModel(
-        drink = DrinkModel("Wine", R.drawable.drink033, "#800080", 12.0f, 15.0f),
+        drink = DrinkModel("Wine", "drink033", "#800080", 12.0f, 15.0f),
         time = Instant.now()
     )
     val series = DrinkRegistrationSeriesModel(listOf(drink, drink2))

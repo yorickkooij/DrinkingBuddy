@@ -95,7 +95,7 @@ fun ComplexDrinkChip(
 @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
 @Composable
 fun PreviewComplexDrinkChip() {
-    val drink = DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
+    val drink = DrinkModel("Beer", "drink001", "#FFD700", 5.0f, 33.0f)
     ScreenWrapper {
         item {
             ComplexDrinkChip(

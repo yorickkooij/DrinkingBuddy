@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.drinkingbuddy.shared.components.GroupPosition
 import com.example.drinkingbuddy.shared.components.MonthHeaderChip
@@ -23,6 +26,18 @@ fun DrinkSeriesListScreen(
     val activeSession by viewModel.activeSession.collectAsState()
 
     ScreenWrapper(title = "Drinking Events", itemSpacing = 0.dp) {
+
+        if (activeSession == null && groupedByMonth.isEmpty()) {
+            item {
+                Text(
+                    text = "No drinking events yet.\nYour history will appear here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                )
+            }
+        }
 
         // Active session pinned above all month groups
         activeSession?.let { session ->

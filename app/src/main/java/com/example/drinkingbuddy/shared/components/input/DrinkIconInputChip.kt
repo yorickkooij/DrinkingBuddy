@@ -1,5 +1,6 @@
 package com.example.drinkingbuddy.shared.components.input
 
+import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.VectorDrawable
 import android.util.Log
@@ -9,8 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -22,51 +24,57 @@ import androidx.navigation.NavController
 import androidx.wear.compose.material3.Button
 import com.example.drinkingbuddy.R
 
+/** Resolves a drawable resource entry name (e.g. "drink001") to its runtime Int ID. */
+fun resolveDrawableId(context: Context, name: String?): Int {
+    if (name.isNullOrBlank()) return R.drawable.filenotfound
+    val resId = context.resources.getIdentifier(name, "drawable", context.packageName)
+    return if (resId != 0) resId else R.drawable.filenotfound
+}
 
 @Composable
 fun DrinkIconInputChip(
     navController: NavController,
-    value: Int?,
-    onChange: (Int) -> Unit = {}
+    value: String?,
+    onChange: (String) -> Unit = {}
 ) {
-    val drinkIconState = remember { mutableIntStateOf(value ?: R.drawable.drink001) }
+    var drinkIconState by remember { mutableStateOf(value ?: "drink001") }
 
     // Keep local state in sync with external value changes (e.g. after ViewModel reload)
     LaunchedEffect(value) {
-        if (value != null) drinkIconState.intValue = value
+        if (value != null) drinkIconState = value
     }
 
-    // Observe the icon picker result via StateFlow (more reliable than LiveData in Compose)
+    // Observe the icon picker result via StateFlow
     val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
     val iconResult by savedStateHandle
-        ?.getStateFlow<Int?>("resourceId", null)
+        ?.getStateFlow<String?>("resourceName", null)
         ?.collectAsState()
-        ?: remember { mutableIntStateOf(0) as androidx.compose.runtime.State<Int?> }
+        ?: remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(iconResult) {
-        iconResult?.let { resId ->
-            Log.d("DrinkIconInputChip", "Icon picker returned: $resId")
-            drinkIconState.intValue = resId
-            onChange(resId)
-            savedStateHandle?.remove<Int>("resourceId")
+        iconResult?.let { name ->
+            Log.d("DrinkIconInputChip", "Icon picker returned: $name")
+            drinkIconState = name
+            onChange(name)
+            savedStateHandle?.remove<String>("resourceName")
         }
     }
 
     Button(
-        onClick = { navController.navigate("icon_picker/drink/${drinkIconState.intValue}") },
-        label = { DisplayDrinkIcon(drinkIconState.intValue) }
+        onClick = { navController.navigate("icon_picker/drink/${drinkIconState}") },
+        label = { DisplayDrinkIcon(drinkIconState) }
     )
 }
 
 @Composable
 fun DisplayDrinkIcon(
-    icon: Int?,
+    icon: String?,
     size: Int = 24,
     tint: Color? = null
 ) {
     val context = LocalContext.current
     val safeIcon = remember(icon) {
-        val resId = icon ?: R.drawable.filenotfound
+        val resId = resolveDrawableId(context, icon)
         try {
             val drawable = ResourcesCompat.getDrawable(context.resources, resId, context.theme)
             if (drawable is BitmapDrawable || drawable is VectorDrawable) resId

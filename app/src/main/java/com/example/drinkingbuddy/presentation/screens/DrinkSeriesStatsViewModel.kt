@@ -13,13 +13,17 @@ import javax.inject.Inject
 
 data class BacChartPoint(val minutesSinceStart: Double, val bac: Double)
 
+data class DrinkEvent(val hoursSinceStart: Double, val drinkName: String, val icon: String?, val bacAtEvent: Double = 0.0)
+
 data class DrinkSeriesStats(
     val dateLabel: String,
     val drinkCount: Int,
     val totalAlcoholGrams: Double,
     val peakBac: Double,
     val hoursUntilSober: Double,
-    val chartPoints: List<BacChartPoint>
+    val chartPoints: List<BacChartPoint>,
+    val drinkEvents: List<DrinkEvent>,
+    val firstDrinkMinuteOfDay: Int  // minutes since midnight of the first drink
 )
 
 @HiltViewModel
@@ -49,17 +53,27 @@ class DrinkSeriesStatsViewModel @Inject constructor(
             val soberHours = series.historicalDurationUntilSober(settings)
             val totalMinutes = (soberHours * 60).toLong()
 
-            // Sample every 2 minutes for smooth chart
-            val step = 2L
+            // Sample every 5 minutes for smooth chart, using hours as x-axis
+            val step = 5L
             val chartPoints = mutableListOf<BacChartPoint>()
             var minute = 0L
             while (minute <= totalMinutes + step) {
                 val time = firstTime.plus(minute, ChronoUnit.MINUTES)
                 val bac = series.estimateBacAtTime(time, settings)
-                chartPoints.add(BacChartPoint(minute.toDouble(), bac))
+                chartPoints.add(BacChartPoint(minute / 60.0, bac))
                 if (bac == 0.0 && minute > 0) break // stop once sober
                 minute += step
             }
+
+            // Drink events for chart markers
+            val drinkEvents = series.drinks.map { reg ->
+                val hoursSinceStart = firstTime.until(reg.time, ChronoUnit.MINUTES) / 60.0
+                val bacAtEvent = series.estimateBacAtTime(reg.time, settings)
+                DrinkEvent(hoursSinceStart, reg.drink.name, reg.drink.icon, bacAtEvent)
+            }
+
+            val firstZoned = firstTime.atZone(java.time.ZoneId.systemDefault())
+            val firstDrinkMinuteOfDay = firstZoned.hour * 60 + firstZoned.minute
 
             _stats.value = DrinkSeriesStats(
                 dateLabel = dateLabel,
@@ -67,7 +81,9 @@ class DrinkSeriesStatsViewModel @Inject constructor(
                 totalAlcoholGrams = series.totalAlcoholGrams(),
                 peakBac = series.peakBac(settings),
                 hoursUntilSober = soberHours,
-                chartPoints = chartPoints
+                chartPoints = chartPoints,
+                drinkEvents = drinkEvents,
+                firstDrinkMinuteOfDay = firstDrinkMinuteOfDay
             )
         }
     }

@@ -170,15 +170,15 @@ fun WearApp(initialRoute: String = "main_screen") {
                         onNavigateBack()
                     })
                 }
-                composable("icon_picker/{resourcePrefix}/{resourceId}") { backStackEntry ->
+                composable("icon_picker/{resourcePrefix}/{resourceName}") { backStackEntry ->
                     val resourcePrefix = backStackEntry.arguments?.getString("resourcePrefix") ?: "drink"
-                    val resourceId: Int? = backStackEntry.arguments?.getString("resourceId")?.toIntOrNull()
+                    val resourceName = backStackEntry.arguments?.getString("resourceName")
                     IconPickerScreen(
                         resourcePrefix = resourcePrefix,
-                        selected = resourceId,
-                        onSelect = { selectedResourceId ->
-                            Log.d("Chose Icon:", selectedResourceId.toString())
-                            navController.previousBackStackEntry?.savedStateHandle?.set("resourceId", selectedResourceId)
+                        selected = resourceName,
+                        onSelect = { selectedName ->
+                            Log.d("Chose Icon:", selectedName)
+                            navController.previousBackStackEntry?.savedStateHandle?.set("resourceName", selectedName)
                             onNavigateBack()
                         }
                     )

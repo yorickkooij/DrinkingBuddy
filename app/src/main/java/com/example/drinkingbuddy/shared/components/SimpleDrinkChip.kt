@@ -2,7 +2,6 @@ package com.example.drinkingbuddy.shared.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import com.example.drinkingbuddy.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -39,7 +38,7 @@ fun SimpleDrinkChip(
 @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
 @Composable
 fun PreviewSimpleDrinkChip() {
-    val drink = DrinkModel("Beer", R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
+    val drink = DrinkModel("Beer", "drink001", "#FFD700", 5.0f, 33.0f)
     ScreenWrapper {
         item { SimpleDrinkChip(drink = drink) }
     }

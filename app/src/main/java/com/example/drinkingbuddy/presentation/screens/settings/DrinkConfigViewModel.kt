@@ -26,7 +26,7 @@ class DrinkConfigViewModel @Inject constructor(
             val settings = settingsRepo.loadSettings()
             _currentSettings.value = settings
             _drinkState.value = settings?.drinks?.find { it.id == drinkId }
-                ?: DrinkModel("New Drink", com.example.drinkingbuddy.R.drawable.drink001, "#FFD700", 5.0f, 33.0f)
+                ?: DrinkModel("New Drink", "drink001", "#FFD700", 5.0f, 33.0f)
         }
     }
 

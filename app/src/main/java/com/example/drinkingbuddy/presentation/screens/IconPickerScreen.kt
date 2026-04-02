@@ -13,10 +13,11 @@ import com.example.drinkingbuddy.R
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 
-fun getAllIconsByPrefix(resourcePrefix: String): List<Int> {
+/** Returns a list of (resourceEntryName, resourceId) pairs for all drawables matching the prefix. */
+fun getAllIconsByPrefix(resourcePrefix: String): List<Pair<String, Int>> {
     return R.drawable::class.java.fields.filter { it.name.startsWith(resourcePrefix) }.mapNotNull {
         try {
-            it.getInt(null)
+            Pair(it.name, it.getInt(null))
         } catch(_: Exception) {
             null
         }
@@ -26,21 +27,21 @@ fun getAllIconsByPrefix(resourcePrefix: String): List<Int> {
 @Composable
 fun IconPickerScreen(
     resourcePrefix: String,
-    selected: Int?,
-    onSelect: (Int) -> Unit,
+    selected: String?,
+    onSelect: (String) -> Unit,
 ) {
     val iconRows = getAllIconsByPrefix(resourcePrefix).chunked(3)
 
     ScreenWrapper(title = "Drink Icon") {
         items(iconRows.size) { rowIndex ->
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                iconRows[rowIndex].map { iconId ->
+                iconRows[rowIndex].map { (name, _) ->
                     val modifier =
-                        if (iconId == selected) Modifier.border(2.dp, Color(1f, 1f, 1f, 1f), shape = CircleShape)
+                        if (name == selected) Modifier.border(2.dp, Color(1f, 1f, 1f, 1f), shape = CircleShape)
                         else Modifier
                     Button(
-                        onClick = { onSelect(iconId) },
-                        label = { DisplayDrinkIcon(iconId, 26) },
+                        onClick = { onSelect(name) },
+                        label = { DisplayDrinkIcon(name, 26) },
                         modifier = modifier
                     )
                 }

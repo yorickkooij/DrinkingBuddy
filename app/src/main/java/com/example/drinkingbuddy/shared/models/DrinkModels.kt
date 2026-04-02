@@ -12,7 +12,7 @@ private const val BAC_METABOLISM_PER_HOUR = 0.015
 @Serializable
 data class DrinkModel(
     val name: String,
-    val icon: Int?,            // Id of a resource drawable, or null for no icon
+    val icon: String?,           // Resource entry name (e.g. "drink001"), resolved at runtime
     val iconColor: String,       // You can also use ColorInt or hex string
     val alcoholPercentage: Float,
     val volumeCl: Float,
