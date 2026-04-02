@@ -3,6 +3,7 @@ package com.example.drinkingbuddy.presentation.screens
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkSession
 import com.example.drinkingbuddy.shared.services.DrinkService
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,26 +36,42 @@ class DrinkSeriesListViewModel @Inject constructor(
     private val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
     init {
+        viewModelScope.launch { loadData() }
+    }
+
+    private suspend fun loadData() {
+        val activeSeries = drinkService.getActiveDrinkSeries()
+        val activeId = activeSeries.id.takeIf { activeSeries.drinks.isNotEmpty() }
+        _activeSeriesId.value = activeId
+
+        val sessions = drinkService.getAllDrinkSessions()
+        _allDrinkSessions.value = sessions
+
+        _activeSession.value = sessions.find { it.series.id == activeId }
+
+        val grouped = sessions
+            .filter { it.series.id != activeId }
+            .sortedByDescending { it.series.firstDrinkTime() }
+            .groupBy { session ->
+                session.series.firstDrinkTime()
+                    ?.atZone(ZoneId.systemDefault())
+                    ?.format(monthFormatter)
+                    ?: "Unknown"
+            }
+        _groupedByMonth.value = grouped
+    }
+
+    fun deleteSession(session: DrinkSession) {
         viewModelScope.launch {
-            val activeSeries = drinkService.getActiveDrinkSeries()
-            val activeId = activeSeries.id.takeIf { activeSeries.drinks.isNotEmpty() }
-            _activeSeriesId.value = activeId
+            drinkService.deleteSeries(session.series.id)
+            loadData()
+        }
+    }
 
-            val sessions = drinkService.getAllDrinkSessions()
-            _allDrinkSessions.value = sessions
-
-            _activeSession.value = sessions.find { it.series.id == activeId }
-
-            val grouped = sessions
-                .filter { it.series.id != activeId }
-                .sortedByDescending { it.series.firstDrinkTime() }
-                .groupBy { session ->
-                    session.series.firstDrinkTime()
-                        ?.atZone(ZoneId.systemDefault())
-                        ?.format(monthFormatter)
-                        ?: "Unknown"
-                }
-            _groupedByMonth.value = grouped
+    fun deleteDrink(session: DrinkSession, drinkReg: DrinkRegistrationModel) {
+        viewModelScope.launch {
+            drinkService.deleteDrinkRegistration(session.series.id, drinkReg.id)
+            loadData()
         }
     }
 

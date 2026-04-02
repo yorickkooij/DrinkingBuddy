@@ -74,10 +74,14 @@ dependencies {
     implementation(libs.watchface.complications.data.source.ktx)
     implementation(libs.wear.input)
     implementation(libs.work)
+    implementation("com.patrykandpatrick.vico:compose:2.0.0")
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.ui.test.junit4)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlin:kotlin-test:2.1.20")
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
     debugImplementation(libs.tiles.tooling)
+    testImplementation(kotlin("test"))
 }

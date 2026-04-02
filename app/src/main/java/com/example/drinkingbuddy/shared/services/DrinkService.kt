@@ -77,6 +77,34 @@ open class DrinkService @Inject constructor(
         settingsRepository.saveSettings(settings)
     }
 
+    // Delete an entire series (active or historical)
+    suspend fun deleteSeries(seriesId: String) {
+        val activeSeries = drinkSeriesRepository.loadSeries()
+        if (activeSeries.id == seriesId) {
+            drinkSeriesRepository.saveSeries(DrinkRegistrationSeriesModel())
+        } else {
+            val history = drinkSeriesRepository.loadHistory()
+            drinkSeriesRepository.saveHistory(history.filter { it.id != seriesId })
+        }
+    }
+
+    // Delete a single drink registration from a series (active or historical)
+    suspend fun deleteDrinkRegistration(seriesId: String, registrationId: String) {
+        val activeSeries = drinkSeriesRepository.loadSeries()
+        if (activeSeries.id == seriesId) {
+            val updated = activeSeries.copy(drinks = activeSeries.drinks.filter { it.id != registrationId })
+            drinkSeriesRepository.saveSeries(updated)
+        } else {
+            val history = drinkSeriesRepository.loadHistory()
+            val updatedHistory = history.map { series ->
+                if (series.id == seriesId)
+                    series.copy(drinks = series.drinks.filter { it.id != registrationId })
+                else series
+            }
+            drinkSeriesRepository.saveHistory(updatedHistory)
+        }
+    }
+
     // Register a new drink in the active series
     suspend fun registerDrink(drinkId: String) {
         Log.d("DrinkService", "Logging drink: $drinkId")

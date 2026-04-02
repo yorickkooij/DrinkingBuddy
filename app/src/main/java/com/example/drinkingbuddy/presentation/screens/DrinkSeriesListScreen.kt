@@ -7,15 +7,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.drinkingbuddy.shared.components.DrinkRegistrationChip
-import com.example.drinkingbuddy.shared.components.DrinkRegistrationSeriesSummary
 import com.example.drinkingbuddy.shared.components.GroupPosition
 import com.example.drinkingbuddy.shared.components.MonthHeaderChip
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
+import com.example.drinkingbuddy.shared.components.SwipableDrinkRegistrationChip
+import com.example.drinkingbuddy.shared.components.SwipableSeriesSummary
 import com.example.drinkingbuddy.shared.components.groupConnector
 
 @Composable
 fun DrinkSeriesListScreen(
+    onNavigateToStats: (seriesId: String) -> Unit = {},
     viewModel: DrinkSeriesListViewModel = hiltViewModel()
 ) {
     val groupedByMonth by viewModel.groupedByMonth.collectAsState()
@@ -33,11 +34,13 @@ fun DrinkSeriesListScreen(
                 val mod = Modifier.padding(top = 4.dp).then(
                     if (isExpanded && drinkCount > 0) Modifier.groupConnector(GroupPosition.TOP) else Modifier
                 )
-                DrinkRegistrationSeriesSummary(
+                SwipableSeriesSummary(
                     session = session,
                     isExpanded = isExpanded,
                     isActive = true,
                     onClick = { viewModel.toggleSession(seriesId) },
+                    onDeleteAction = { viewModel.deleteSession(it) },
+                    onChartAction = { onNavigateToStats(it.series.id) },
                     modifier = mod
                 )
             }
@@ -47,8 +50,9 @@ fun DrinkSeriesListScreen(
                     val isLast = drinkIndex == drinkCount - 1
                     val position = if (isLast) GroupPosition.BOTTOM else GroupPosition.MIDDLE
                     item(key = "active_drink_$drinkIndex") {
-                        DrinkRegistrationChip(
+                        SwipableDrinkRegistrationChip(
                             drinkRegistration = drinkReg,
+                            onDeleteAction = { viewModel.deleteDrink(session, it) },
                             modifier = Modifier.groupConnector(position)
                         )
                     }
@@ -80,11 +84,13 @@ fun DrinkSeriesListScreen(
                         val sessionModifier = Modifier.padding(top = 4.dp).then(
                             if (isSessionExpanded && drinkCount > 0) Modifier.groupConnector(GroupPosition.TOP) else Modifier
                         )
-                        DrinkRegistrationSeriesSummary(
+                        SwipableSeriesSummary(
                             session = session,
                             isExpanded = isSessionExpanded,
                             isActive = false,
                             onClick = { viewModel.toggleSession(seriesId) },
+                            onDeleteAction = { viewModel.deleteSession(it) },
+                            onChartAction = { onNavigateToStats(it.series.id) },
                             modifier = sessionModifier
                         )
                     }
@@ -94,8 +100,9 @@ fun DrinkSeriesListScreen(
                             val isLast = drinkIndex == drinkCount - 1
                             val position = if (isLast) GroupPosition.BOTTOM else GroupPosition.MIDDLE
                             item(key = "drink_${monthKey}_${sessionIndex}_$drinkIndex") {
-                                DrinkRegistrationChip(
+                                SwipableDrinkRegistrationChip(
                                     drinkRegistration = drinkReg,
+                                    onDeleteAction = { viewModel.deleteDrink(session, it) },
                                     modifier = Modifier.groupConnector(position)
                                 )
                             }

@@ -36,6 +36,7 @@ import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
 import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkRegisterScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesListScreen
+import com.example.drinkingbuddy.presentation.screens.DrinkSeriesStatsScreen
 import com.example.drinkingbuddy.presentation.screens.IconPickerScreen
 import com.example.drinkingbuddy.presentation.screens.settings.DrinkConfigScreen
 import com.example.drinkingbuddy.presentation.screens.settings.SettingsScreen
@@ -147,7 +148,15 @@ fun WearApp(initialRoute: String = "main_screen") {
                     )
                 }
                 composable("series_list") {
-                    DrinkSeriesListScreen()
+                    DrinkSeriesListScreen(
+                        onNavigateToStats = { seriesId ->
+                            navController.navigate("series_stats/$seriesId")
+                        }
+                    )
+                }
+                composable("series_stats/{seriesId}") { backStackEntry ->
+                    val seriesId = backStackEntry.arguments?.getString("seriesId")!!
+                    DrinkSeriesStatsScreen(seriesId = seriesId)
                 }
                 composable("register_drink") {
                     DrinkRegisterScreen(onRegister = {

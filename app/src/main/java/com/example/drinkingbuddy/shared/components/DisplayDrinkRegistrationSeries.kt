@@ -1,18 +1,30 @@
 package com.example.drinkingbuddy.shared.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ChildButton
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SwipeToReveal
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.rememberRevealState
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
@@ -103,6 +115,90 @@ fun DrinkRegistrationChip(
         secondaryLabel = { Text(drink.name) },
         icon = { DisplayDrinkIcon(drink.icon, tint = MaterialTheme.colorScheme.onSurface) },
     )
+}
+
+@OptIn(ExperimentalWearFoundationApi::class)
+@Composable
+fun SwipableSeriesSummary(
+    session: DrinkSession,
+    isExpanded: Boolean = false,
+    isActive: Boolean = false,
+    onClick: (session: DrinkSession) -> Unit = {},
+    onDeleteAction: (session: DrinkSession) -> Unit = {},
+    onChartAction: (session: DrinkSession) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val revealState = rememberRevealState()
+
+    SwipeToReveal(
+        revealState = revealState,
+        onSwipePrimaryAction = { onDeleteAction(session) },
+        modifier = modifier.fillMaxWidth()
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Delete") {
+                        onDeleteAction(session)
+                        true
+                    },
+                    CustomAccessibilityAction("View Chart") {
+                        onChartAction(session)
+                        true
+                    },
+                )
+            },
+        primaryAction = { Text("🗑") },
+        undoPrimaryAction = { Text("Undo") },
+        secondaryAction = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { onChartAction(session) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.chart),
+                    contentDescription = "View Chart"
+                )
+            }
+        },
+    ) {
+        DrinkRegistrationSeriesSummary(
+            session = session,
+            isExpanded = isExpanded,
+            isActive = isActive,
+            onClick = onClick,
+        )
+    }
+}
+
+@OptIn(ExperimentalWearFoundationApi::class)
+@Composable
+fun SwipableDrinkRegistrationChip(
+    drinkRegistration: DrinkRegistrationModel,
+    onDeleteAction: (drinkRegistration: DrinkRegistrationModel) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val revealState = rememberRevealState()
+
+    SwipeToReveal(
+        revealState = revealState,
+        onSwipePrimaryAction = { onDeleteAction(drinkRegistration) },
+        modifier = modifier.fillMaxWidth()
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Delete") {
+                        onDeleteAction(drinkRegistration)
+                        true
+                    },
+                )
+            },
+        primaryAction = { Text("🗑") },
+        undoPrimaryAction = { Text("Undo") },
+    ) {
+        DrinkRegistrationChip(
+            drinkRegistration = drinkRegistration,
+        )
+    }
 }
 
 @Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)

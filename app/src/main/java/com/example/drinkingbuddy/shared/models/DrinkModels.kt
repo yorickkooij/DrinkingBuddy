@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.math.ceil
+import kotlin.math.max
 
 private const val BAC_METABOLISM_PER_HOUR = 0.015
 
@@ -84,6 +85,66 @@ data class DrinkRegistrationSeriesModel(
         // Round up to avoid optimistic estimates when rendering "time until sober".
         val minutesUntilSober = ceil((currentBac / BAC_METABOLISM_PER_HOUR) * 60.0).toLong()
         return Instant.now().plus(minutesUntilSober, ChronoUnit.MINUTES)
+    }
+
+    /**
+     * Estimates BAC at an arbitrary point in time — intended for chart rendering.
+     *
+     * Each drink's contribution is calculated independently: its BAC peak minus the
+     * metabolism elapsed since *that drink* was consumed.  The contributions are then
+     * summed and the result is clamped to >= 0.
+     *
+     * This avoids the "shared metabolism" pitfall where a long gap between drinks
+     * (e.g. A at t=0h, C at t=6h) would incorrectly apply 6 h of metabolism to C
+     * even though C was just consumed.
+     */
+    fun estimateBacAtTime(time: Instant, settings: DrinkSettings): Double {
+        val weightKg = settings.weight
+        val sex = settings.sex ?: Sex.OTHER
+
+        return drinks
+            .filter { it.time <= time }
+            .sumOf { drink ->
+                val hoursElapsed = drink.time.until(time, ChronoUnit.MINUTES) / 60.0
+                val bacRaw = (drink.alcoholGrams() / (weightKg * 1000 * sex.constant)) * 100.0
+                (bacRaw - BAC_METABOLISM_PER_HOUR * hoursElapsed).coerceAtLeast(0.0)
+            }
+    }
+
+    /**
+     * Peak BAC across the session. The maximum occurs at a drink registration time
+     * (instant-absorption model: each drink adds its full BAC peak immediately).
+     */
+    fun peakBac(settings: DrinkSettings): Double {
+        if (drinks.isEmpty()) return 0.0
+        return drinks.maxOf { estimateBacAtTime(it.time, settings) }
+    }
+
+    /**
+     * The instant at which BAC returns to 0, computed purely from drink times
+     * (no dependency on [Instant.now]). Each drink's contribution clears at
+     * `drink.time + peakBAC(drink) / metabolism` hours; the overall sober time
+     * is the latest of these.
+     */
+    fun historicalSoberAtInstant(settings: DrinkSettings): Instant? {
+        if (drinks.isEmpty()) return null
+        val weightKg = settings.weight
+        val sex = settings.sex ?: Sex.OTHER
+        return drinks.maxOfOrNull { drink ->
+            val bacPeak = (drink.alcoholGrams() / (weightKg * 1000 * sex.constant)) * 100.0
+            val hoursToMetabolise = bacPeak / BAC_METABOLISM_PER_HOUR
+            val minutesToMetabolise = ceil(hoursToMetabolise * 60.0).toLong()
+            drink.time.plus(minutesToMetabolise, ChronoUnit.MINUTES)
+        }
+    }
+
+    /**
+     * Hours from first drink until fully sober, computed from drink times only.
+     */
+    fun historicalDurationUntilSober(settings: DrinkSettings): Double {
+        val start = firstDrinkTime() ?: return 0.0
+        val soberAt = historicalSoberAtInstant(settings) ?: return 0.0
+        return max(0.0, start.until(soberAt, ChronoUnit.MINUTES) / 60.0)
     }
 }
 
