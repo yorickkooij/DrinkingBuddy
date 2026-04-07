@@ -22,7 +22,7 @@ fun DrinkSeriesScreen(
     }
     val drinkSession by viewModel.drinkSession.collectAsState()
 
-    ScreenWrapper(title = "Drinking Event") {
+    ScreenWrapper(title = "Session") {
         drinkSession?.let { session ->
             item { DrinkRegistrationSeriesSummary(session) }
             item { ListHeader { Text("Drinks") } }

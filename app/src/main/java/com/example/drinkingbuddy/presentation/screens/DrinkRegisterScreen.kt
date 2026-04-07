@@ -27,11 +27,11 @@ fun DrinkRegisterScreen(
         viewModel.refreshSettings()
     }
 
-    ScreenWrapper(title = "Register Drink") {
+    ScreenWrapper(title = "Log Drink") {
         item {
             Button(
                 onClick = { navController?.navigate("quick_add_drink") },
-                label = { Text("Add Custom Drink") },
+                label = { Text("Quick Add") },
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -57,11 +57,11 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(3.dp))
 
             NumericInputChip<Int>(
-                label = "Drinking Rate",
+                label = "Pacing",
                 value = settings.alcoholConsumptionRate,
                 convert = { it.toIntOrNull() },
                 display = { it?.toString() ?: "" },
-                secondaryLabel = "min/unit",
+                secondaryLabel = "min / unit",
                 allowDecimal = false,
                 onChange = {
                     viewModel.saveSettings(settings.copy(alcoholConsumptionRate = it ?: 0))

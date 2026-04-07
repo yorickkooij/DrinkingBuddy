@@ -26,7 +26,7 @@ fun DrinkListScreen(
         viewModel.refreshSettings()
     }
 
-    ScreenWrapper(title = "Drink List") {
+    ScreenWrapper(title = "My Drinks") {
         drinkSettings?.let { settings ->
             items(settings.drinks.size) { index ->
                 val drink = settings.drinks[index]

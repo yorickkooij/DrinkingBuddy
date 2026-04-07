@@ -25,7 +25,7 @@ fun DrinkSeriesListScreen(
     val groupedByMonth by viewModel.groupedByMonth.collectAsState()
     val activeSession by viewModel.activeSession.collectAsState()
 
-    ScreenWrapper(title = "Drinking Events", itemSpacing = 0.dp) {
+    ScreenWrapper(title = "Sessions", itemSpacing = 0.dp) {
 
         if (activeSession == null && groupedByMonth.isEmpty()) {
             item {
