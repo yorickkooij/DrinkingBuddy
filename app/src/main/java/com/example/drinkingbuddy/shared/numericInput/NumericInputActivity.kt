@@ -3,6 +3,7 @@ package com.example.drinkingbuddy.shared.numericInput
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
@@ -43,16 +47,18 @@ class NumericInputActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val currentValue = intent.getStringExtra("value") ?: ""
         val inputLabel = intent.getStringExtra("label") ?: ""
         val allowDecimal = intent.getBooleanExtra("allow_decimal", true)
+        val unit = intent.getStringExtra("unit") ?: ""
 
         setContent {
             MaterialTheme {
                 NumericKeypad(
-                    initialValue = currentValue,
+                    initialValue = "",
                     label = inputLabel,
+                    unit = unit,
                     allowDecimal = allowDecimal,
+                    onCancel = { finish() },     // RESULT_CANCELED by default
                     onConfirm = { value ->
                         setResult(RESULT_OK, Intent().putExtra("numeric_input", value))
                         finish()
@@ -67,12 +73,17 @@ class NumericInputActivity : ComponentActivity() {
 fun NumericKeypad(
     initialValue: String = "",
     label: String = "",
+    unit: String = "",
     allowDecimal: Boolean = true,
+    onCancel: () -> Unit = {},
     onConfirm: (String) -> Unit
 ) {
     var input by remember { mutableStateOf(initialValue) }
     val buttonSize = 38.dp
     val spacing = 3.dp
+
+    // Intercept hardware back AND left-edge swipe-to-dismiss — both cancel without saving
+    BackHandler(enabled = true) { onCancel() }
 
     Column(
         modifier = Modifier
@@ -81,22 +92,51 @@ fun NumericKeypad(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Display — label + value
+        // Display — label + value + unit (unit in gray)
+        val grayColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val displayText = buildAnnotatedString {
+            if (label.isNotEmpty()) append("$label: ")
+            append(input.ifEmpty { "0" })
+            if (unit.isNotEmpty()) {
+                withStyle(SpanStyle(color = grayColor)) { append(" $unit") }
+            }
+        }
         Text(
-            text = if (label.isNotEmpty()) "$label: ${input.ifEmpty { "0" }}" else input.ifEmpty { "0" },
+            text = displayText,
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
         )
 
-        // Digit grid (left) + tall confirm button (right)
+        // Cancel (left) | digit grid (centre) | confirm (right)
         Row(
             horizontalArrangement = Arrangement.spacedBy(spacing),
-            modifier = Modifier
-                .height(IntrinsicSize.Min)
-                .padding(start = buttonSize / 2)
+            modifier = Modifier.height(IntrinsicSize.Min)   // padding(start) removed — cancel button fills that space
         ) {
-            // Left: 3×3 digits + bottom row (decimal / 0 / backspace)
+            // Left: cancel button — mirrors the confirm button height
+            Box(
+                modifier = Modifier
+                    .width(buttonSize)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                FilledTonalButton(
+                    onClick = { onCancel() },
+                    modifier = Modifier
+                        .width(buttonSize)
+                        .height(buttonSize * 2 + spacing),
+                    contentPadding = PaddingValues(0.dp),
+                    label = {
+                        Text(
+                            "✕",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                )
+            }
+
+            // Centre: 3×3 digits + bottom row (decimal / 0 / backspace)
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 for (row in 0..2) {
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {

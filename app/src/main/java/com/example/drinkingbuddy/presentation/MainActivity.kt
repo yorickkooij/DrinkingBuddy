@@ -9,30 +9,17 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
+import com.example.drinkingbuddy.presentation.screens.HomeScreen
 import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkRegisterScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesListScreen
@@ -72,60 +59,12 @@ fun WearApp(initialRoute: String = "main_screen") {
         AppScaffold {
             NavHost(navController = navController, startDestination = initialRoute) {
                 composable("main_screen") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 8.dp)
-                    ) {
-                        Text(
-                            text = "Drinking Buddy",
-                            style = MaterialTheme.typography.titleSmall,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .align(Alignment.TopCenter)
-                                .padding(top = 24.dp)
-                        )
-                        Column(
-                            modifier = Modifier.align(Alignment.Center),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Button(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { navController.navigate("register_drink") },
-                                    label = { Text("Register Drink") },
-                                    // icon = { Text("🍺") }
-                                )
-                                Button(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { navController.navigate("drink_list") },
-                                    label = { Text("Manage Drinks") },
-                                    // icon = { Text("📋") }
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Button(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { navController.navigate("series_list") },
-                                    label = { Text("History") },
-                                    // icon = { Text("📈") }
-                                )
-                                Button(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { navController.navigate("settings") },
-                                    label = { Text("Settings") },
-                                    // icon = { Text("⚙") }
-                                )
-                            }
-                        }
-                    }
+                    HomeScreen(
+                        onLogDrink = { navController.navigate("register_drink") },
+                        onMyDrinks = { navController.navigate("drink_list") },
+                        onHistory = { navController.navigate("series_list") },
+                        onSettings = { navController.navigate("settings") }
+                    )
                 }
                 composable("settings") {
                     SettingsScreen()

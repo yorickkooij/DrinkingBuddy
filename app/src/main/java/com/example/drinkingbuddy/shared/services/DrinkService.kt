@@ -105,6 +105,31 @@ open class DrinkService @Inject constructor(
         }
     }
 
+    // Register a new drink in the active series by DrinkModel directly (e.g. quick-add)
+    suspend fun registerDrinkModel(drink: DrinkModel) {
+        Log.d("DrinkService", "Logging drink model: ${drink.name}")
+        val settings = settingsRepository.loadSettings()
+        val currentSeries = getCurrentSeries()
+        val drinks = currentSeries.drinks + DrinkRegistrationModel(drink)
+        saveDrinkSeries(currentSeries.copy(drinks = drinks))
+        Log.d("DrinkService", "Logged drink model")
+
+        if (settings.alcoholConsumptionRate > 0) {
+            val noDrinkMinutes = settings.alcoholConsumptionRate * drink.alcoholUnits()
+                .toBigDecimal().setScale(2, RoundingMode.HALF_UP).toLong()
+
+            val request = OneTimeWorkRequestBuilder<PacingNotificationWorker>()
+                .setInitialDelay(noDrinkMinutes, TimeUnit.MINUTES)
+                .build()
+
+            workManager.enqueueUniqueWork(
+                "pacing_notification",
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
+    }
+
     // Register a new drink in the active series
     suspend fun registerDrink(drinkId: String) {
         Log.d("DrinkService", "Logging drink: $drinkId")

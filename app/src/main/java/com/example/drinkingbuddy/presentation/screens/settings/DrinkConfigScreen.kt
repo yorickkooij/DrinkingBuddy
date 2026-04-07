@@ -54,12 +54,12 @@ fun DrinkConfigScreen(
 
             item {
                 NumericInputChip<Float>(
-                    label = "Volume (cl)",
+                    label = "Volume",
                     value = drinkState?.volumeCl,
-                    convert = { it.toFloatOrNull() },
-                    display = { it?.toString() ?: "" },
-                    secondaryLabel = "cl",
-                    allowDecimal = true,
+                    display = { it?.let { cl -> (cl * 10f).toInt().toString() } ?: "" },
+                    convert = { it.toFloatOrNull()?.let { ml -> ml / 10f } },
+                    secondaryLabel = "ml",
+                    allowDecimal = false,
                     onChange = {
                         saveDrink((drinkState!!).copy(volumeCl = it ?: 0f))
                     })
@@ -67,7 +67,7 @@ fun DrinkConfigScreen(
 
             item {
                 NumericInputChip<Float>(
-                    label = "Alcohol (%)",
+                    label = "Alcohol",
                     value = drinkState?.alcoholPercentage,
                     convert = { it.toFloatOrNull() },
                     display = { it?.toString() ?: "" },

@@ -41,13 +41,19 @@ class DrinkSeriesListViewModel @Inject constructor(
 
     private suspend fun loadData() {
         val activeSeries = drinkService.getActiveDrinkSeries()
-        val activeId = activeSeries.id.takeIf { activeSeries.drinks.isNotEmpty() }
-        _activeSeriesId.value = activeId
 
         val sessions = drinkService.getAllDrinkSessions()
         _allDrinkSessions.value = sessions
 
-        _activeSession.value = sessions.find { it.series.id == activeId }
+        // A session is only "active" if it has drinks AND BAC has not yet hit zero
+        val activeCandidate = sessions.find { it.series.id == activeSeries.id }
+        val isActive = activeCandidate != null
+                && activeCandidate.series.drinks.isNotEmpty()
+                && activeCandidate.estimateBac() > 0.0
+
+        val activeId = if (isActive) activeSeries.id else null
+        _activeSeriesId.value = activeId
+        _activeSession.value = if (isActive) activeCandidate else null
 
         val grouped = sessions
             .filter { it.series.id != activeId }

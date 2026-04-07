@@ -61,6 +61,7 @@ inline fun <reified T> NumericInputChip(
                 putExtra("label", inputLabel)
                 putExtra("value", display(value))
                 putExtra("allow_decimal", allowDecimal)
+                putExtra("unit", secondaryLabel ?: "")
             }
             launcher.launch(intent)
         },

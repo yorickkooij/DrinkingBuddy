@@ -113,7 +113,9 @@ fun DrinkRegistrationChip(
 ) {
     val drink = drinkRegistration.drink
     val units = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
-    val time = drinkRegistration.time.toString().substring(11, 16)
+    val time = drinkRegistration.time
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
     ChildButton(
         modifier = modifier.fillMaxWidth(),
         onClick = { onClick(drinkRegistration) },
@@ -146,7 +148,7 @@ fun SwipableSeriesSummary(
         onSwipePrimaryAction = {
             deleteJob?.cancel()
             deleteJob = coroutineScope.launch {
-                delay(3000)
+                delay(2000)
                 onDeleteAction(session)
             }
         },
@@ -217,7 +219,7 @@ fun SwipableDrinkRegistrationChip(
         onSwipePrimaryAction = {
             deleteJob?.cancel()
             deleteJob = coroutineScope.launch {
-                delay(3000)
+                delay(2000)
                 onDeleteAction(drinkRegistration)
             }
         },

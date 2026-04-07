@@ -1,6 +1,47 @@
-Given your current screens, I'd prioritise:
-horologist-compose-layout — TransformingLazyColumn is the standard Wear OS list component and would replace your manual forEach loops in screens like DrinkRegisterScreen and DrinkListScreen, giving you proper round-screen-aware scrolling with fade effects.
-horologist-compose-material — The AlertDialog / ConfirmationDialog components would be very useful for confirming drink registration or deletions.
-Vico — For the Drinking History / DrinkSeriesScreen to render actual graphs.
+DrinkingBuddy — Design Feedback
+1. Home Screen Hierarchy
+The 2×2 grid of equal-sized buttons treats all actions as equally important, but "Register Drink" is clearly the primary action — it's what users will tap 90% of the time. On a watch (tiny, glanceable screen), the most-used action should be the most prominent one, not just one quarter of the screen. Consider making it a large single button at the top, with the other three as secondary options below or accessible via swipe.
 
-store drink icon resource by string instead of int in the future
+2. Naming & Language
+Several labels are either too technical or too generic:
+Current
+Suggestion
+Why
+"Register Drink"
+"Log Drink"
+More conversational
+"Manage Drinks"
+"My Drinks"
+Feels less administrative
+"Drinking Events" / "Drinking Event"
+"Sessions"
+More natural, shorter
+"Drinking Rate (min/unit)"
+"Metabolism Speed" or remove
+"min/unit" means nothing to most users
+"Units" on drink chips
+"std. drinks" or just remove
+Alcohol "units" is UK-specific terminology
+
+3. Session Start/End Is Invisible
+There's no clear moment where the user "starts" or "ends" a drinking session. Sessions appear to be created implicitly. This can leave users wondering: "Did I continue last night's session, or start a new one?" A simple "Start new session" prompt — perhaps when the user logs a drink and a previous session exists — would make this transition explicit and intentional.
+
+4. Quick Add Creates a Nameless Drink
+The QuickAddDrinkScreen silently creates a drink named "Unknown Drink". That name will appear in the history and stats screen, looking like a bug rather than a feature. "Custom Drink", "Manual Entry", or even prompting for a name would feel much more polished.
+
+5. BAC Notation (‰ vs. g/dL)
+The stats screen shows BAC as ‰ (per mille). That's technically correct in many European countries, but not universally understood. Consider labeling it clearly as "BAC: 0.082‰" with the unit spelled out at least once, or showing a plain-language phrase like "Lightly intoxicated" alongside the number for users who don't know BAC values.
+
+6. The "Drinking Rate" Setting Is Hidden Complexity
+The alcoholConsumptionRate setting (and requireNonAlcoholicDrink which isn't even surfaced in the UI) are advanced features that most casual users won't understand or configure. Consider:
+Removing the drinking rate from the settings screen and using a sensible default.
+Or framing it simply: "I metabolise alcohol: [Slow / Average / Fast]" with 3 preset options instead of a raw number.
+
+7. Icon Color Is Underused
+DrinkModel has an iconColor field, and the default drinks even have distinct colors assigned (gold for beer, purple for wine, etc.). But visually, icons appear to be tinted uniformly white throughout the app. If you used those colors to tint the icon or the chip background, drinks would become instantly recognizable at a glance — especially important on a small watch screen.
+
+8. "Add Drink" Flow Is Abrupt
+In DrinkListScreen, clicking "Add Drink" creates a drink named "New drink" with hardcoded defaults and immediately navigates to the edit screen. The user is dropped into an edit form for something they didn't fill in yet. This is fine, but the button label could be "+ New Drink" to feel more intentional, and the created drink could start with empty/null fields to prompt the user to fill them in rather than starting with placeholder values that feel wrong.
+
+9. History Screen Is Well-Structured, But Pinned Active Session Could Be More Distinct
+The active session pinned at the top of the history list is a nice touch. However, it looks nearly identical to historical sessions. Consider giving the active session a more visually distinct treatment — a subtle pulsing indicator, different accent color, or a "live" badge — so users immediately know they have an ongoing session.

@@ -53,12 +53,18 @@ class DrinkSeriesStatsViewModel @Inject constructor(
             val soberHours = series.historicalDurationUntilSober(settings)
             val totalMinutes = (soberHours * 60).toLong()
 
+            // Cap chart at current time if series is still active (not yet sober)
+            val now = java.time.Instant.now()
+            val minutesSinceStart = firstTime.until(now, ChronoUnit.MINUTES)
+            val chartEndMinute = minOf(totalMinutes, minutesSinceStart)
+
             // Sample every 5 minutes for smooth chart, using hours as x-axis
             val step = 5L
             val chartPoints = mutableListOf<BacChartPoint>()
             var minute = 0L
-            while (minute <= totalMinutes + step) {
+            while (minute <= chartEndMinute + step) {
                 val time = firstTime.plus(minute, ChronoUnit.MINUTES)
+                if (time.isAfter(now)) break // don't chart into the future
                 val bac = series.estimateBacAtTime(time, settings)
                 chartPoints.add(BacChartPoint(minute / 60.0, bac))
                 if (bac == 0.0 && minute > 0) break // stop once sober

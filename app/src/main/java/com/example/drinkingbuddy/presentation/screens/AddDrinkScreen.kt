@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
@@ -22,7 +23,8 @@ import com.example.drinkingbuddy.shared.models.DrinkModel
 
 @Composable
 fun QuickAddDrinkScreen(
-    onAdd: (DrinkModel) -> Unit
+    onAdd: () -> Unit = {},
+    viewModel: QuickAddViewModel = hiltViewModel()
 ) {
     var percentage by remember { mutableFloatStateOf(5f) }
     var volumeMl by remember { mutableIntStateOf(330) }
@@ -61,17 +63,18 @@ fun QuickAddDrinkScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Button(
-                    onClick = {
-                        onAdd(
-                            DrinkModel(
-                                name = "Custom",
-                                icon = null,
-                                iconColor = "#CCCCCC",
-                                alcoholPercentage = percentage,
-                                volumeCl = volumeMl / 10f
+                        onClick = {
+                            viewModel.registerDrink(
+                                DrinkModel(
+                                    name = "Unknown Drink",
+                                    icon = null,
+                                    iconColor = "#CCCCCC",
+                                    alcoholPercentage = percentage,
+                                    volumeCl = volumeMl / 10f
+                                ),
+                                onSuccess = onAdd
                             )
-                        )
-                    },
+                        },
                     modifier = Modifier.fillMaxWidth(0.5f),
                     label = { Text("Add Drink") }
                 )

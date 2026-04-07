@@ -129,7 +129,7 @@ private fun tileLayout(context: Context, session: DrinkSession): LayoutElement {
     return Box.Builder().setWidth(expand()).setHeight(expand())
         .addContent(getTime())
         .addContent(makeColumn(*buttons.toTypedArray()))
-        .addContent(getBac(session, overrideColor = if (pacingActive) inactiveColor else null))
+        .addContent(getBac(session))
         .build()
 }
 
