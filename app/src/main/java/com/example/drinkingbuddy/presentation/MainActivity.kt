@@ -19,21 +19,17 @@ import androidx.navigation.compose.rememberNavController
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.presentation.screens.ColorPickerScreen
-import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
 import com.example.drinkingbuddy.presentation.screens.HomeScreen
 import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
-import com.example.drinkingbuddy.presentation.screens.DrinkRegisterScreen
-import com.example.drinkingbuddy.presentation.screens.DrinkSeriesListScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkSeriesStatsScreen
 import com.example.drinkingbuddy.presentation.screens.IconPickerScreen
 import com.example.drinkingbuddy.presentation.screens.settings.DrinkConfigScreen
-import com.example.drinkingbuddy.presentation.screens.settings.SettingsScreen
 import com.example.drinkingbuddy.presentation.theme.DrinkingBuddyTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 
 @AndroidEntryPoint
-class MainActivity(): ComponentActivity() {
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -59,50 +55,24 @@ fun WearApp(initialRoute: String = "main_screen") {
     DrinkingBuddyTheme {
         AppScaffold {
             NavHost(navController = navController, startDestination = initialRoute) {
+
+                // ── Pager root (History / Settings / Drinks) ──────────────────────────
                 composable("main_screen") {
-                    HomeScreen(
-                        onLogDrink = { navController.navigate("register_drink") },
-                        onMyDrinks = { navController.navigate("drink_list") },
-                        onHistory = { navController.navigate("series_list") },
-                        onSettings = { navController.navigate("settings") }
-                    )
+                    HomeScreen(navController = navController, context = context)
                 }
-                composable("settings") {
-                    SettingsScreen()
-                }
-                composable("drink_list") {
-                    DrinkListScreen(
-                        onEdit = { drink -> navController.navigate("drink_list/${drink.id}") },
-                        onAssign = { drink -> navController.navigate("drink_list/${drink.id}/assign") },
-                    )
-                }
+
+                // ── Deep navigation pushed on top of the pager ────────────────────────
                 composable("drink_list/{drinkId}") { backStackEntry ->
                     val drinkId = backStackEntry.arguments?.getString("drinkId")!!
                     DrinkConfigScreen(navController, drinkId)
                 }
                 composable("drink_list/{drinkId}/assign") { backStackEntry ->
                     val drinkId = backStackEntry.arguments?.getString("drinkId")!!
-                    AssignTileSlotScreen(
-                        drinkId = drinkId,
-                        onBack = onNavigateBack
-                    )
-                }
-                composable("series_list") {
-                    DrinkSeriesListScreen(
-                        onNavigateToStats = { seriesId ->
-                            navController.navigate("series_stats/$seriesId")
-                        }
-                    )
+                    AssignTileSlotScreen(drinkId = drinkId, onBack = onNavigateBack)
                 }
                 composable("series_stats/{seriesId}") { backStackEntry ->
                     val seriesId = backStackEntry.arguments?.getString("seriesId")!!
                     DrinkSeriesStatsScreen(seriesId = seriesId)
-                }
-                composable("register_drink") {
-                    DrinkRegisterScreen(onRegister = {
-                        Toast.makeText(context, "Drink registered", Toast.LENGTH_SHORT).show()
-                        onNavigateBack()
-                    }, navController)
                 }
                 composable("quick_add_drink") {
                     QuickAddDrinkScreen(onAdd = {
@@ -124,7 +94,6 @@ fun WearApp(initialRoute: String = "main_screen") {
                     )
                 }
                 composable("color_picker/{hexColor}") { backStackEntry ->
-                    // '#' is stripped from the path argument; re-add it here
                     val hexColor = "#" + (backStackEntry.arguments?.getString("hexColor") ?: "FFFFFF")
                     ColorPickerScreen(
                         selected = hexColor,

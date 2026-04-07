@@ -39,6 +39,11 @@ class DrinkSeriesListViewModel @Inject constructor(
         viewModelScope.launch { loadData() }
     }
 
+    /** Called whenever an external event (e.g. a drink being logged) may have changed the active session. */
+    fun refresh() {
+        viewModelScope.launch { loadData() }
+    }
+
     private suspend fun loadData() {
         val activeSeries = drinkService.getActiveDrinkSeries()
 

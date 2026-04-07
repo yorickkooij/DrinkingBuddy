@@ -1,31 +1,128 @@
 package com.example.drinkingbuddy.presentation.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import com.example.drinkingbuddy.shared.components.GroupPosition
 import com.example.drinkingbuddy.shared.components.MonthHeaderChip
-import com.example.drinkingbuddy.shared.components.ScreenWrapper
+import com.example.drinkingbuddy.shared.components.PagerPage
 import com.example.drinkingbuddy.shared.components.SwipableDrinkRegistrationChip
 import com.example.drinkingbuddy.shared.components.SwipableSeriesSummary
 import com.example.drinkingbuddy.shared.components.groupConnector
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun DrinkSeriesListScreen(
+    leftNeighbourIcon: (@Composable () -> Unit)? = null,
+    rightNeighbourIcon: (@Composable () -> Unit)? = null,
+    onLeftNeighbourTap: (() -> Unit)? = null,
+    onRightNeighbourTap: (() -> Unit)? = null,
     onNavigateToStats: (seriesId: String) -> Unit = {},
+    /** Increment this to trigger a data refresh (e.g. after a drink is logged). */
+    refreshTrigger: Int = 0,
     viewModel: DrinkSeriesListViewModel = hiltViewModel()
 ) {
     val groupedByMonth by viewModel.groupedByMonth.collectAsState()
     val activeSession by viewModel.activeSession.collectAsState()
 
-    ScreenWrapper(title = "Sessions", itemSpacing = 0.dp) {
+    // Re-load whenever the parent signals that new data may be available.
+    LaunchedEffect(refreshTrigger) {
+        viewModel.refresh()
+    }
+
+    PagerPage(
+        bannerIcon = { Icon(imageVector = Icons.Default.DateRange, contentDescription = "History") },
+        leftNeighbourIcon = leftNeighbourIcon,
+        rightNeighbourIcon = rightNeighbourIcon,
+        onLeftNeighbourTap = onLeftNeighbourTap,
+        onRightNeighbourTap = onRightNeighbourTap,
+        itemSpacing = 0.dp,
+        header = {
+            // The parent Box (from PagerPage) is already centred — we just
+            // place a Column directly inside it.
+            val session = activeSession
+            if (session != null) {
+                // ── Active session overview ────────────────────────────────
+                val bac           = session.estimateBac()
+                val drinkCount    = session.series.drinks.size
+                val units         = session.series.totalAlcoholUnits()
+                val soberAt       = session.estimatedSoberAt()
+                val minsRemaining = Instant.now()
+                    .until(soberAt, ChronoUnit.MINUTES)
+                    .coerceAtLeast(0)
+                val soberText = when {
+                    minsRemaining == 0L          -> "Sober now"
+                    minsRemaining < 60           -> "Sober in ${minsRemaining}m"
+                    else                         -> {
+                        val h = minsRemaining / 60
+                        val m = minsRemaining % 60
+                        if (m == 0L) "Sober in ${h}h" else "Sober in ${h}h ${m}m"
+                    }
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "Active session",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = "${"%.2f".format(bac)}‰",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = "$drinkCount drinks · ${"%.1f".format(units)} units",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = soberText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                // ── No active session ──────────────────────────────────────
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "No active session",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = "Swipe to Drinks and\nlog a drink to start",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        },
+    ) {
 
         if (activeSession == null && groupedByMonth.isEmpty()) {
             item {
