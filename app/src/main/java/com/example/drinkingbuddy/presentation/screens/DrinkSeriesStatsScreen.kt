@@ -155,7 +155,7 @@ fun DrinkSeriesStatsScreen(
             }
             item {
                 Text(
-                    text = "Peak: $peakFormatted‰ · Sober: ${hoursFormatted}h",
+                    text = "BAC peak: $peakFormatted‰ · Sober: ${hoursFormatted}h",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )

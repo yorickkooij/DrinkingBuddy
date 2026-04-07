@@ -5,7 +5,11 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.VectorDrawable
 import android.util.Log
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -18,11 +22,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import androidx.navigation.NavController
 import androidx.wear.compose.material3.Button
 import com.example.drinkingbuddy.R
+
+/**
+ * Parses a hex color string (e.g. "#FFD700") into a Compose [Color].
+ * Returns null if the string is blank or cannot be parsed, so callers can
+ * choose their own fallback (usually [Color.White]).
+ */
+fun parseIconColor(hex: String?): Color? {
+    if (hex.isNullOrBlank()) return null
+    return try {
+        Color(android.graphics.Color.parseColor(hex))
+    } catch (_: Exception) {
+        null
+    }
+}
 
 /** Resolves a drawable resource entry name (e.g. "drink001") to its runtime Int ID. */
 fun resolveDrawableId(context: Context, name: String?): Int {
@@ -35,6 +54,7 @@ fun resolveDrawableId(context: Context, name: String?): Int {
 fun DrinkIconInputChip(
     navController: NavController,
     value: String?,
+    iconColor: String? = null,
     onChange: (String) -> Unit = {}
 ) {
     var drinkIconState by remember { mutableStateOf(value ?: "drink001") }
@@ -62,7 +82,12 @@ fun DrinkIconInputChip(
 
     Button(
         onClick = { navController.navigate("icon_picker/drink/${drinkIconState}") },
-        label = { DisplayDrinkIcon(drinkIconState) }
+        label = {
+            DisplayDrinkIcon(
+                drinkIconState,
+                tint = parseIconColor(iconColor) ?: Color.White
+            )
+        }
     )
 }
 
@@ -83,12 +108,28 @@ fun DisplayDrinkIcon(
             R.drawable.filenotfound
         }
     }
-    Image(
-        painter = painterResource(safeIcon),
-        contentDescription = null,
-        modifier = Modifier.size(size.dp),
-        colorFilter = tint?.let { ColorFilter.tint(it) }
-    )
+    Box(modifier = Modifier.size(size.dp)) {
+        // 1px black outline: draw the icon at four cardinal pixel offsets in black
+        for ((dx, dy) in listOf(
+            Pair(-1, 0), Pair(1, 0), Pair(0, -1), Pair(0, 1)
+        )) {
+            Image(
+                painter = painterResource(safeIcon),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(size.dp)
+                    .offset { IntOffset(dx, dy) },
+                colorFilter = ColorFilter.tint(Color.Black)
+            )
+        }
+        // Coloured icon drawn on top
+        Image(
+            painter = painterResource(safeIcon),
+            contentDescription = null,
+            modifier = Modifier.size(size.dp),
+            colorFilter = tint?.let { ColorFilter.tint(it) }
+        )
+    }
 }
 
 //@Preview(device = WearDevices.SMALL_ROUND, showSystemUi = true)
@@ -98,3 +139,48 @@ fun DisplayDrinkIcon(
 //        DrinkIconInputChip()
 //    }
 //}
+
+/**
+ * A compact button that shows the current drink colour as a filled circle and
+ * navigates to the colour picker when tapped.  The selected colour is returned
+ * via [NavController.previousBackStackEntry] savedStateHandle under the key
+ * "selectedColor", mirroring the pattern used by [DrinkIconInputChip].
+ */
+@Composable
+fun DrinkColorInputChip(
+    navController: NavController,
+    value: String?,
+    onChange: (String) -> Unit = {}
+) {
+    var colorState by remember { mutableStateOf(value ?: "#FFFFFF") }
+
+    LaunchedEffect(value) {
+        if (value != null) colorState = value
+    }
+
+    val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
+    val colorResult by savedStateHandle
+        ?.getStateFlow<String?>("selectedColor", null)
+        ?.collectAsState()
+        ?: remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(colorResult) {
+        colorResult?.let { hex ->
+            colorState = hex
+            onChange(hex)
+            savedStateHandle?.remove<String>("selectedColor")
+        }
+    }
+
+    // Strip '#' from the route argument — MainActivity re-adds it on the way back
+    Button(
+        onClick = { navController.navigate("color_picker/${colorState.trimStart('#')}") },
+        label = {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .background(parseIconColor(colorState) ?: Color.White, CircleShape)
+            )
+        }
+    )
+}

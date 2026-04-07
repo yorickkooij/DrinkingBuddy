@@ -46,6 +46,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.example.drinkingbuddy.R
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
+import com.example.drinkingbuddy.shared.components.input.parseIconColor
 import com.example.drinkingbuddy.shared.models.DrinkSettings
 
 @Composable
@@ -124,7 +125,7 @@ fun DrinkRegistrationChip(
             Text("$units u")
         } },
         secondaryLabel = { Text(drink.name) },
-        icon = { DisplayDrinkIcon(drink.icon, tint = MaterialTheme.colorScheme.onSurface) },
+        icon = { DisplayDrinkIcon(drink.icon, tint = parseIconColor(drink.iconColor) ?: MaterialTheme.colorScheme.onSurface) },
     )
 }
 

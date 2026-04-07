@@ -170,10 +170,13 @@ private fun makeDrinkButton(context: Context, drink: DrinkModel?, enabled: Boole
             .setResourceId(drink.icon)
             .setWidth(dp(36f))
             .setHeight(dp(36f))
-        if (overrideColor != null) {
+        val tintArgb: Int? = overrideColor ?: try {
+            android.graphics.Color.parseColor(drink.iconColor)
+        } catch (_: Exception) { null }
+        if (tintArgb != null) {
             iconImage.setColorFilter(
                 ColorFilter.Builder().setTint(
-                    ColorProp.Builder().setArgb(overrideColor).build()
+                    ColorProp.Builder().setArgb(tintArgb).build()
                 ).build()
             )
         }

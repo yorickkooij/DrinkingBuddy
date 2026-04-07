@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.tooling.preview.devices.WearDevices
+import com.example.drinkingbuddy.presentation.screens.ColorPickerScreen
 import com.example.drinkingbuddy.presentation.screens.DrinkListScreen
 import com.example.drinkingbuddy.presentation.screens.HomeScreen
 import com.example.drinkingbuddy.presentation.screens.QuickAddDrinkScreen
@@ -118,6 +119,17 @@ fun WearApp(initialRoute: String = "main_screen") {
                         onSelect = { selectedName ->
                             Log.d("Chose Icon:", selectedName)
                             navController.previousBackStackEntry?.savedStateHandle?.set("resourceName", selectedName)
+                            onNavigateBack()
+                        }
+                    )
+                }
+                composable("color_picker/{hexColor}") { backStackEntry ->
+                    // '#' is stripped from the path argument; re-add it here
+                    val hexColor = "#" + (backStackEntry.arguments?.getString("hexColor") ?: "FFFFFF")
+                    ColorPickerScreen(
+                        selected = hexColor,
+                        onSelect = { selectedHex ->
+                            navController.previousBackStackEntry?.savedStateHandle?.set("selectedColor", selectedHex)
                             onNavigateBack()
                         }
                     )

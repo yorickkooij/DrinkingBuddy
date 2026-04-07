@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import com.example.drinkingbuddy.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -22,6 +23,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberRevealState
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
+import com.example.drinkingbuddy.shared.components.input.parseIconColor
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import java.math.RoundingMode
 
@@ -87,7 +89,7 @@ fun ComplexDrinkChip(
                 Text("$units Units")
                 Text("${drink.alcoholPercentage}%")
             } },
-            icon = { DisplayDrinkIcon(drink.icon) },
+            icon = { DisplayDrinkIcon(drink.icon, tint = parseIconColor(drink.iconColor) ?: Color.White) },
         )
     }
 }

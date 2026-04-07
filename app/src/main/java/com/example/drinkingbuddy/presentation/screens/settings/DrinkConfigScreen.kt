@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
+import com.example.drinkingbuddy.shared.components.input.DrinkColorInputChip
 import com.example.drinkingbuddy.shared.components.input.DrinkIconInputChip
 import com.example.drinkingbuddy.shared.components.input.NumericInputChip
 import com.example.drinkingbuddy.shared.components.input.TextualInputChip
@@ -29,25 +30,37 @@ fun DrinkConfigScreen(
 
     ScreenWrapper(title = "Edit Drink") {
         currentSettings?.let { settings ->
+            // Row 1: name
+            item {
+                TextualInputChip<String>(
+                    label = "Name",
+                    showLabel = false,
+                    value = drinkState?.name,
+                    display = { it ?: "" },
+                    convert = { it },
+                    onChange = {
+                        saveDrink((drinkState!!).copy(name = it ?: drinkState?.name ?: ""))
+                    })
+            }
+
+            // Row 2: icon + colour (visual properties together)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    TextualInputChip<String>(
-                        label = "Name",
-                        showLabel = false,
-                        value = drinkState?.name,
-                        display = { it ?: "" },
-                        convert = { it },
-                        onChange = {
-                            saveDrink((drinkState!!).copy(name = it ?: drinkState?.name ?: ""))
-                        })
                     DrinkIconInputChip(
                         navController,
                         value = drinkState?.icon,
+                        iconColor = drinkState?.iconColor,
                         onChange = {
                             saveDrink((drinkState!!).copy(icon = it))
+                        })
+                    DrinkColorInputChip(
+                        navController,
+                        value = drinkState?.iconColor,
+                        onChange = {
+                            saveDrink((drinkState!!).copy(iconColor = it))
                         })
                 }
             }

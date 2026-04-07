@@ -66,7 +66,7 @@ fun QuickAddDrinkScreen(
                         onClick = {
                             viewModel.registerDrink(
                                 DrinkModel(
-                                    name = "Unknown Drink",
+                                    name = "Custom Drink",
                                     icon = null,
                                     iconColor = "#CCCCCC",
                                     alcoholPercentage = percentage,

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
+import com.example.drinkingbuddy.shared.components.input.parseIconColor
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
 @Composable fun DrinkButton(
@@ -33,7 +34,7 @@ import com.example.drinkingbuddy.shared.models.DrinkModel
         contentAlignment = Alignment.Center
     ) {
         if (drink?.icon != null) {
-            DisplayDrinkIcon(drink.icon)
+            DisplayDrinkIcon(drink.icon, tint = parseIconColor(drink.iconColor) ?: Color.White)
         } else {
             Text(
                 text = "+",
