@@ -65,7 +65,7 @@ fun DrinksScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(0.75f),
                     onClick = onQuickAdd,
                     label = {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -91,8 +91,7 @@ fun DrinksScreen(
                 ComplexDrinkChip(
                     drink = drink,
                     logAction = {
-                        viewModel.registerDrink(drink)
-                        onLogDrink(drink)
+                        viewModel.registerDrink(drink, onComplete = { onLogDrink(drink) })
                     },
                     editAction = { onEditDrink(drink) },
                     deleteAction = { viewModel.deleteDrink(drink) },

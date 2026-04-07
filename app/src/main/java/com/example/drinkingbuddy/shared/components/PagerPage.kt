@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -176,7 +177,16 @@ fun PagerPage(
         if (header != null) (screenHeightPx - bannerSizePx - bannerGapPx) else Float.MAX_VALUE
     )
 
+    // totalScrollPx — cumulative vertical scroll, used only for the
+    // horizontal-lock guard (prevents page swipes from content area).
     var totalScrollPx by remember { mutableFloatStateOf(0f) }
+
+    // Reset on first composition so returning from a sub-screen always lands
+    // at the top — keeping totalScrollPx and columnState in sync.
+    LaunchedEffect(Unit) {
+        totalScrollPx = 0f
+        columnState.scrollToItem(0)
+    }
 
     val scrollConnection = remember {
         object : NestedScrollConnection {
@@ -203,13 +213,15 @@ fun PagerPage(
                 }
             }
 
-            /** Track cumulative vertical scroll for the banner offset. */
+            /** Track cumulative vertical scroll for the horizontal lock. */
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                totalScrollPx = (totalScrollPx - consumed.y).coerceAtLeast(0f)
+                totalScrollPx = (totalScrollPx - consumed.y)
+                    .coerceIn(0f, headerGonePx.value)
+                if (available.y > 0f && consumed.y == 0f) totalScrollPx = 0f
                 return Offset.Zero
             }
         }
@@ -220,14 +232,29 @@ fun PagerPage(
     /**
      * Y offset (px) of the banner relative to the top of the screen.
      *
-     *   header == null        → 0f  (always pinned)
-     *   scroll < headerHeight → screenHeight − bannerSize − bannerGap − scroll
-     *   scroll ≥ headerHeight → 0f  (header gone, banner pinned)
+     * Derived directly from the column's layout info so it is always in sync:
+     *
+     *   • Header item (index 0) is visible → banner travels with the header.
+     *     `effectiveScroll = firstVisibleItemScrollOffset` (how far the header
+     *     has been scrolled past the top of the viewport).
+     *
+     *   • Header item is not visible (index ≥ 1) → header is fully gone,
+     *     banner is pinned at the top regardless of how deep in the list
+     *     the user is or how far they scroll back up.
+     *
+     * This avoids the cumulative-counter mismatch that caused the banner to
+     * snap or drift when the user had scrolled well past the header zone.
      */
     val bannerOffsetY: Float = if (header == null) {
         0f
     } else {
-        (screenHeightPx - bannerSizePx - bannerGapPx - totalScrollPx).coerceAtLeast(0f)
+        val headerInfo = columnState.layoutInfo.visibleItems.firstOrNull { it.index == 0 }
+        val effectiveScroll = if (headerInfo != null) {
+            (-headerInfo.offset).toFloat().coerceIn(0f, headerGonePx.value)
+        } else {
+            headerGonePx.value   // header out of view → banner pinned at top
+        }
+        (screenHeightPx - bannerSizePx - bannerGapPx - effectiveScroll).coerceAtLeast(0f)
     }
 
 

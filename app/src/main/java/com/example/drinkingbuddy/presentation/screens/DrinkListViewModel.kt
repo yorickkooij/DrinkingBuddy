@@ -48,9 +48,10 @@ class DrinkListViewModel @Inject constructor(
         }
     }
 
-    fun registerDrink(drink: DrinkModel) {
+    fun registerDrink(drink: DrinkModel, onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             drinkservice.registerDrink(drink.id)
+            onComplete()
         }
     }
 }

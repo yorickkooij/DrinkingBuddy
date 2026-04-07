@@ -111,8 +111,11 @@ fun ComplexDrinkChip(
                     "tap"   -> logAction(drink)   // don't consume — Button shows its ripple
                     "moved" -> { /* user dragged — SwipeToReveal picks it up at Main pass */ }
                     else    -> {
-                        // Long press: consume the UP at Initial pass so
-                        // Button's Main-pass onClick doesn't also fire.
+                        // Long press fired: open the edit screen immediately —
+                        // no need to wait for the finger to lift.
+                        editAction(drink)
+                        // Then consume all remaining events (move + UP) at
+                        // Initial pass so Button's Main-pass onClick never fires.
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -120,7 +123,6 @@ fun ComplexDrinkChip(
                                 if (event.changes.none { it.pressed }) break
                             }
                         }
-                        editAction(drink)
                     }
                 }
             }
