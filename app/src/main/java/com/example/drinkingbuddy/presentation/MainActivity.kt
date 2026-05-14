@@ -35,12 +35,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setTheme(Theme_DeviceDefault)
         val route = intent.getStringExtra("route") ?: "main_screen"
-        setContent { WearApp(initialRoute = route) }
+        val page  = intent.getIntExtra("page", 1)
+        setContent { WearApp(initialRoute = route, initialPage = page) }
     }
 }
 
 @Composable
-fun WearApp(initialRoute: String = "main_screen") {
+fun WearApp(initialRoute: String = "main_screen", initialPage: Int = 1) {
     val navController = rememberNavController()
     val context = LocalContext.current
 
@@ -58,7 +59,7 @@ fun WearApp(initialRoute: String = "main_screen") {
 
                 // ── Pager root (History / Settings / Drinks) ──────────────────────────
                 composable("main_screen") {
-                    HomeScreen(navController = navController, context = context)
+                    HomeScreen(navController = navController, context = context, initialPage = initialPage)
                 }
 
                 // ── Deep navigation pushed on top of the pager ────────────────────────

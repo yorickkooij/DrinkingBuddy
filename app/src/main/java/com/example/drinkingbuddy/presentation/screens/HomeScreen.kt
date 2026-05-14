@@ -29,10 +29,11 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     navController: NavController,
     context: Context,
+    initialPage: Int = 1,
 ) {
     // Settings (page 1) is the default landing page — it has the app header
     // with neighbour indicators pointing at History (left) and Drinks (right).
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { 3 })
     val scope = rememberCoroutineScope()
     // Incremented each time a drink is logged so DrinkSeriesListScreen refreshes.
     var historyRefreshTrigger by remember { mutableIntStateOf(0) }
