@@ -15,6 +15,13 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// ignoreUnknownKeys: settings saved before a field was removed must still load.
+private val lenientJson = Json { ignoreUnknownKeys = true }
+
+/** Decodes stored settings; blank means first run. Top-level so tests can check old saved data still loads. */
+internal fun decodeSettings(json: String?): DrinkSettings =
+    if (json.isNullOrBlank()) DrinkSettings() else lenientJson.decodeFromString(DrinkSettings.serializer(), json)
+
 interface IDrinkSettingsRepository {
     suspend fun loadSettings(): DrinkSettings
     /** Reads, changes and writes the settings in one atomic DataStore edit; returns the new settings. */
@@ -29,20 +36,14 @@ class DrinkSettingsRepository @Inject constructor(
 ) : IDrinkSettingsRepository {
     private val DATASTORE_KEY = stringPreferencesKey("settings_key")
 
-    // ignoreUnknownKeys: settings saved before a field was removed must still load.
-    private val lenientJson = Json { ignoreUnknownKeys = true }
-
-    private fun decode(json: String?) =
-        if (json.isNullOrBlank()) DrinkSettings() else lenientJson.decodeFromString(DrinkSettings.serializer(), json)
-
-    override suspend fun loadSettings() = decode(context.settingsDataStore.data.first()[DATASTORE_KEY])
+    override suspend fun loadSettings() = decodeSettings(context.settingsDataStore.data.first()[DATASTORE_KEY])
 
     override suspend fun updateSettings(transform: (DrinkSettings) -> DrinkSettings): DrinkSettings {
         val prefs = context.settingsDataStore.edit { p ->
-            p[DATASTORE_KEY] = Json.encodeToString(DrinkSettings.serializer(), transform(decode(p[DATASTORE_KEY])))
+            p[DATASTORE_KEY] = Json.encodeToString(DrinkSettings.serializer(), transform(decodeSettings(p[DATASTORE_KEY])))
         }
         TileService.getUpdater(context).requestUpdate(MainTileService::class.java)
-        return decode(prefs[DATASTORE_KEY])
+        return decodeSettings(prefs[DATASTORE_KEY])
     }
 
     override suspend fun saveDrink(drink: DrinkModel) {

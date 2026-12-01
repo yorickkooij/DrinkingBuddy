@@ -20,18 +20,11 @@ class PacingNotificationWorker(
         val context = applicationContext
         val channelId = "pacing_reminder"
         val notificationId = 1001
-        // Create notification channel if needed
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Pacing Reminder"
-            val descriptionText = "Notifies when you can register a new drink."
-            val importance = NotificationManager.IMPORTANCE_DEFAULT
-            val channel = NotificationChannel(channelId, name, importance).apply {
-                description = descriptionText
-            }
-            val notificationManager: NotificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
+        // Create the notification channel (no-op if it already exists)
+        val channel = NotificationChannel(channelId, "Pacing Reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Notifies when you can register a new drink."
         }
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
         // Show notification
         // Use an existing icon; ensure you have POST_NOTIFICATIONS and VIBRATE permissions in your manifest and request at runtime if needed
         val builder = NotificationCompat.Builder(context, channelId)

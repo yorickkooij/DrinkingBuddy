@@ -1,11 +1,10 @@
 package com.example.drinkingbuddy
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.wear.tiles.TileService
 import com.example.drinkingbuddy.shared.services.DrinkService
-import com.example.drinkingbuddy.tile.MainTileService
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -19,12 +18,17 @@ class RegisterDrinkActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val drinkId = intent.extras?.getString("drinkId")
         if (drinkId == null) {
-            throw IllegalArgumentException("Drink could not be identified")
+            Log.w("RegisterDrinkActivity", "Started without a drinkId")
             finish()
             return
         }
         lifecycleScope.launch {
-            drinkService.registerDrink(drinkId)
+            try {
+                drinkService.registerDrink(drinkId)
+            } catch (e: IllegalArgumentException) {
+                // A tile button can still point at a drink that was just deleted.
+                Log.w("RegisterDrinkActivity", "Unknown drink $drinkId", e)
+            }
             finish()
         }
     }

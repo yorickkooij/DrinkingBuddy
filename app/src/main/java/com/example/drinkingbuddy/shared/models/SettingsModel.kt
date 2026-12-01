@@ -22,11 +22,11 @@ val defaultDrinkList = listOf(
 
 @Serializable
 data class DrinkSettings(
-    var weight: Int = 60,                  // User weight in kg
-    var sex: Sex = Sex.FEMALE,             // User sex (Male, Female, Other)
-    var alcoholConsumptionRate: Int = 60,  // Time interval (minutes) for consuming a standard unit of alcohol. 0 disables pacing.
-    var drinks: List<DrinkModel> = defaultDrinkList, // List of drink configurations
-    var tileSlotDrinkIds: List<String> = emptyList(), // List of drink IDs assigned to tile slots
+    val weight: Int = 60,                  // User weight in kg
+    val sex: Sex = Sex.FEMALE,             // User sex (Male, Female, Other)
+    val alcoholConsumptionRate: Int = 60,  // Time interval (minutes) for consuming a standard unit of alcohol. 0 disables pacing.
+    val drinks: List<DrinkModel> = defaultDrinkList, // List of drink configurations
+    val tileSlotDrinkIds: List<String> = emptyList(), // List of drink IDs assigned to tile slots
 ) {
     /** Minutes to wait after [drink] before the next one. 0 for non-alcoholic drinks or when pacing is off. */
     fun pacingMinutes(drink: DrinkModel): Long = (alcoholConsumptionRate * drink.alcoholUnits()).roundToLong()

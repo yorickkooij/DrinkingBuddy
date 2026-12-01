@@ -18,6 +18,17 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private val seriesSerializer = DrinkRegistrationSeriesModel.serializer()
+private val historySerializer = ListSerializer(seriesSerializer)
+
+/** Decodes the stored active series and history; blank means first run. Top-level so tests can check old saved data still loads. */
+internal fun decodeSeriesState(activeJson: String?, historyJson: String?) = DrinkSeriesState(
+    active = activeJson?.takeIf { it.isNotBlank() }
+        ?.let { Json.decodeFromString(seriesSerializer, it) } ?: DrinkRegistrationSeriesModel(),
+    history = historyJson?.takeIf { it.isNotBlank() }
+        ?.let { Json.decodeFromString(historySerializer, it) } ?: emptyList()
+)
+
 interface IDrinkSeriesRepository {
     suspend fun loadSeries(): DrinkRegistrationSeriesModel
     suspend fun loadHistory(): List<DrinkRegistrationSeriesModel>
@@ -31,15 +42,7 @@ class DrinkSeriesRepository @Inject constructor(
 ) : IDrinkSeriesRepository {
     private val ACTIVE_SERIES_KEY = stringPreferencesKey("active_drink_series_key")
     private val HISTORY_KEY = stringPreferencesKey("drink_series_history_key")
-    private val seriesSerializer = DrinkRegistrationSeriesModel.serializer()
-    private val historySerializer = ListSerializer(seriesSerializer)
-
-    private fun read(prefs: Preferences) = DrinkSeriesState(
-        active = prefs[ACTIVE_SERIES_KEY]?.takeIf { it.isNotBlank() }
-            ?.let { Json.decodeFromString(seriesSerializer, it) } ?: DrinkRegistrationSeriesModel(),
-        history = prefs[HISTORY_KEY]?.takeIf { it.isNotBlank() }
-            ?.let { Json.decodeFromString(historySerializer, it) } ?: emptyList()
-    )
+    private fun read(prefs: Preferences) = decodeSeriesState(prefs[ACTIVE_SERIES_KEY], prefs[HISTORY_KEY])
 
     override suspend fun loadSeries(): DrinkRegistrationSeriesModel {
         val prefs = context.settingsDataStore.data.first()

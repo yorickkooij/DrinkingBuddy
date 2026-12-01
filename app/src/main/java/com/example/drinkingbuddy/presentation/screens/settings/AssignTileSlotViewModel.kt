@@ -30,18 +30,24 @@ class AssignTileSlotViewModel @Inject constructor(
     fun saveDrinkSlots(selectedSlot: Int?) {
         val assignDrink = _assignDrink.value ?: return
         val slot = selectedSlot ?: return
-        val ids = _originalDrinks.value.map { it.id }.toMutableList()
-        if (slot >= ids.size) {
-            // Empty slot picked: move the drink to the end.
-            ids.remove(assignDrink.id)
-            ids += assignDrink.id
-        } else {
-            // Taken slot picked: swap if the drink was already on the tile, else replace.
-            val existing = ids.indexOf(assignDrink.id)
-            if (existing != -1) ids[existing] = ids[slot]
-            ids[slot] = assignDrink.id
-        }
+        val ids = assignSlot(_originalDrinks.value.map { it.id }, assignDrink.id, slot)
         viewModelScope.launch { drinkService.saveTileSlotDrinks(ids) }
     }
+}
+
+/** New tile slot ids after putting [drinkId] in [slot]. A slot at or past the end means "the empty slot". */
+internal fun assignSlot(ids: List<String>, drinkId: String, slot: Int): List<String> {
+    val result = ids.toMutableList()
+    if (slot >= result.size) {
+        // Empty slot picked: move the drink to the end.
+        result.remove(drinkId)
+        result += drinkId
+    } else {
+        // Taken slot picked: swap if the drink was already on the tile, else replace.
+        val existing = result.indexOf(drinkId)
+        if (existing != -1) result[existing] = result[slot]
+        result[slot] = drinkId
+    }
+    return result
 }
 
