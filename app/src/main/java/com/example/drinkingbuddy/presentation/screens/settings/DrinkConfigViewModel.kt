@@ -31,18 +31,10 @@ class DrinkConfigViewModel @Inject constructor(
     }
 
     fun saveDrink(drink: DrinkModel) {
-        val currentSettings = _currentSettings.value ?: return
-        val existingIndex = currentSettings.drinks.indexOfFirst { it.id == drink.id }
-        val updatedDrinks = if (existingIndex >= 0) {
-            currentSettings.drinks.map { d -> if (d.id != drink.id) d else drink }
-        } else {
-            currentSettings.drinks + drink
-        }
-        val newSettings = currentSettings.copy(drinks = updatedDrinks)
+        _drinkState.value = drink
         viewModelScope.launch {
-            settingsRepo.saveSettings(newSettings)
-            _currentSettings.value = newSettings
-            _drinkState.value = drink
+            settingsRepo.saveDrink(drink)
+            _currentSettings.value = settingsRepo.loadSettings()
         }
     }
 }

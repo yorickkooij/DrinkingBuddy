@@ -51,7 +51,7 @@ fun SettingsScreen(
             item {
                 SexSelectorChipRow(
                     selectedSex = settings.sex,
-                    onSexSelected = { viewModel.saveSettings(settings.copy(sex = it)) }
+                    onSexSelected = { sex -> viewModel.updateSettings { it.copy(sex = sex) } }
                 )
             }
             item {
@@ -63,7 +63,7 @@ fun SettingsScreen(
                     secondaryLabel = "kg",
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                     allowDecimal = false,
-                    onChange = { viewModel.saveSettings(settings.copy(weight = it ?: 0)) }
+                    onChange = { weight -> viewModel.updateSettings { it.copy(weight = weight ?: 0) } }
                 )
             }
             item {
@@ -74,7 +74,7 @@ fun SettingsScreen(
                     display = { it?.toString() ?: "" },
                     secondaryLabel = "min / unit",
                     allowDecimal = false,
-                    onChange = { viewModel.saveSettings(settings.copy(alcoholConsumptionRate = it ?: 0)) }
+                    onChange = { rate -> viewModel.updateSettings { it.copy(alcoholConsumptionRate = rate ?: 0) } }
                 )
             }
         }

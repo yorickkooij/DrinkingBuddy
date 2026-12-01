@@ -129,6 +129,18 @@ data class DrinkRegistrationSeriesModel(
     }
 }
 
+/** The active series plus all finished ones: what the series repository reads and writes in one step. */
+data class DrinkSeriesState(
+    val active: DrinkRegistrationSeriesModel,
+    val history: List<DrinkRegistrationSeriesModel>
+) {
+    /** Adds [registration] to the active series. Once sober again, the active series moves to history first. */
+    fun withDrink(registration: DrinkRegistrationModel, settings: DrinkSettings): DrinkSeriesState =
+        if (active.drinks.isNotEmpty() && active.estimateBac(settings) == 0.0)
+            DrinkSeriesState(DrinkRegistrationSeriesModel(listOf(registration)), history + active)
+        else copy(active = active.copy(drinks = active.drinks + registration))
+}
+
 /**
  * Pairs a [DrinkRegistrationSeriesModel] with its [DrinkSettings] so BAC-related
  * calls don't require passing settings each time.

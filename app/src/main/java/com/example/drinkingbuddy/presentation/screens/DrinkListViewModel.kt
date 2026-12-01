@@ -20,7 +20,7 @@ class DrinkListViewModel @Inject constructor(
     private val _drinkSettings = MutableStateFlow<DrinkSettings?>(null)
     val drinkSettings: StateFlow<DrinkSettings?> = _drinkSettings
 
-    private var oldList: List<DrinkModel> = emptyList()
+    private var deletedIndex = 0
 
     init {
         refreshSettings()
@@ -33,7 +33,7 @@ class DrinkListViewModel @Inject constructor(
     }
 
     fun deleteDrink(drink: DrinkModel) {
-        oldList = _drinkSettings.value?.drinks ?: emptyList()
+        deletedIndex = _drinkSettings.value?.drinks?.indexOfFirst { it.id == drink.id } ?: 0
         viewModelScope.launch {
             settings.deleteDrink(drink.id)
             _drinkSettings.value = settings.loadSettings()
@@ -42,10 +42,10 @@ class DrinkListViewModel @Inject constructor(
 
     fun undoDelete(drink: DrinkModel) {
         viewModelScope.launch {
-            val currentSettings = settings.loadSettings()
-            // oldList is the list from before the delete, so it already contains the drink.
-            settings.saveSettings(currentSettings.copy(drinks = oldList))
-            _drinkSettings.value = settings.loadSettings()
+            _drinkSettings.value = settings.updateSettings { s ->
+                if (s.drinks.any { it.id == drink.id }) s
+                else s.copy(drinks = s.drinks.toMutableList().apply { add(deletedIndex.coerceIn(0, size), drink) })
+            }
         }
     }
 

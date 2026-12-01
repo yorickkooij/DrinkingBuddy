@@ -47,19 +47,6 @@ open class DrinkService @Inject constructor(
         return all.reversed().map { DrinkSession(it, settings) }
     }
 
-    // Save the updated DrinkRegistrationSeriesModel
-    suspend fun saveDrinkSeries(drinkSeries: DrinkRegistrationSeriesModel) {
-        drinkSeriesRepository.saveSeries(drinkSeries)
-    }
-
-    suspend fun getDrinkSeriesHistory(): List<DrinkRegistrationSeriesModel> {
-        return drinkSeriesRepository.loadHistory()
-    }
-
-    suspend fun saveDrinkSeriesToHistory(drinkSeries: DrinkRegistrationSeriesModel) {
-        drinkSeriesRepository.saveHistory(getDrinkSeriesHistory() + drinkSeries)
-    }
-
     suspend fun getDrinkById(drinkId: String): DrinkModel? {
         val settings = settingsRepository.loadSettings()
         return settings.drinks.find { it.id == drinkId }
@@ -71,63 +58,39 @@ open class DrinkService @Inject constructor(
         return settings.tileSlotDrinkIds.mapNotNull { id -> settings.drinks.find { it.id == id } }
     }
     suspend fun saveTileSlotDrinks(drinkIds: List<String>) {
-        val settings = settingsRepository.loadSettings()
-        settings.tileSlotDrinkIds = drinkIds
-        settingsRepository.saveSettings(settings)
+        settingsRepository.updateSettings { it.copy(tileSlotDrinkIds = drinkIds) }
     }
 
     // Delete an entire series (active or historical)
     suspend fun deleteSeries(seriesId: String) {
-        val activeSeries = drinkSeriesRepository.loadSeries()
-        if (activeSeries.id == seriesId) {
-            drinkSeriesRepository.saveSeries(DrinkRegistrationSeriesModel())
-        } else {
-            val history = drinkSeriesRepository.loadHistory()
-            drinkSeriesRepository.saveHistory(history.filter { it.id != seriesId })
+        drinkSeriesRepository.update { s ->
+            if (s.active.id == seriesId) s.copy(active = DrinkRegistrationSeriesModel())
+            else s.copy(history = s.history.filter { it.id != seriesId })
         }
     }
 
     // Delete a single drink registration from a series (active or historical)
     suspend fun deleteDrinkRegistration(seriesId: String, registrationId: String) {
-        val activeSeries = drinkSeriesRepository.loadSeries()
-        if (activeSeries.id == seriesId) {
-            val updated = activeSeries.copy(drinks = activeSeries.drinks.filter { it.id != registrationId })
-            drinkSeriesRepository.saveSeries(updated)
-        } else {
-            val history = drinkSeriesRepository.loadHistory()
-            val updatedHistory = history.map { series ->
-                if (series.id == seriesId)
-                    series.copy(drinks = series.drinks.filter { it.id != registrationId })
-                else series
-            }
-            drinkSeriesRepository.saveHistory(updatedHistory)
+        fun DrinkRegistrationSeriesModel.withoutRegistration() =
+            if (id == seriesId) copy(drinks = drinks.filter { it.id != registrationId }) else this
+        drinkSeriesRepository.update { s ->
+            s.copy(active = s.active.withoutRegistration(), history = s.history.map { it.withoutRegistration() })
         }
     }
 
-    // Register a new drink in the active series by DrinkModel directly (e.g. quick-add)
-    suspend fun registerDrinkModel(drink: DrinkModel) {
-        Log.d("DrinkService", "Logging drink model: ${drink.name}")
-        val settings = settingsRepository.loadSettings()
-        val currentSeries = getCurrentSeries()
-        val drinks = currentSeries.drinks + DrinkRegistrationModel(drink)
-        saveDrinkSeries(currentSeries.copy(drinks = drinks))
-        Log.d("DrinkService", "Logged drink model")
-        schedulePacingNotification(settings, drink)
+    // Register a configured drink (e.g. from the tile) in the active series
+    suspend fun registerDrink(drinkId: String) {
+        val drink = settingsRepository.loadSettings().drinks.find { it.id == drinkId }
+            ?: throw IllegalArgumentException("Drink could not be identified")
+        registerDrinkModel(drink)
     }
 
-    // Register a new drink in the active series
-    suspend fun registerDrink(drinkId: String) {
-        Log.d("DrinkService", "Logging drink: $drinkId")
-        // Load the drink from the repository
+    // Register a drink in the active series; starts a new series when sober again
+    suspend fun registerDrinkModel(drink: DrinkModel) {
+        Log.d("DrinkService", "Logging drink: ${drink.name}")
         val settings = settingsRepository.loadSettings()
-        val drink = settings.drinks.find { it.id == drinkId }
-            // ?: throw IllegalArgumentException("Drink could not be identified")
-        Log.d("DrinkService", "Found drink $drink")
-        val currentSeries = this.getCurrentSeries()
-        val drinks = currentSeries.drinks + DrinkRegistrationModel(drink ?: throw IllegalArgumentException("Drink could not be identified"))
-        Log.d("DrinkService", "Logging drawable-drinks $drinks")
-        saveDrinkSeries(currentSeries.copy(drinks))
-        Log.d("DrinkService", "Logged drawable-drinks")
+        val registration = DrinkRegistrationModel(drink)
+        drinkSeriesRepository.update { it.withDrink(registration, settings) }
         schedulePacingNotification(settings, drink)
     }
 
@@ -140,24 +103,6 @@ open class DrinkService @Inject constructor(
             .build()
         // Unique name: only one pacing notification is ever scheduled.
         workManager.enqueueUniqueWork("pacing_notification", ExistingWorkPolicy.REPLACE, request)
-    }
-
-    private suspend fun getCurrentSeries(): DrinkRegistrationSeriesModel {
-        var currentSeries = getActiveDrinkSeries()
-        val settings = settingsRepository.loadSettings()
-        Log.d("DrinkService", "Current series: $currentSeries")
-
-        // Check if it's time for a new series
-        val bac = currentSeries.estimateBac(settings);
-        if (bac == 0.0 && currentSeries.drinks.isNotEmpty()) {
-            Log.d("DrinkService", "Creating new series. Old series drawable-drinks: ${currentSeries.drinks}")
-            // Save the current series to history
-            saveDrinkSeriesToHistory(currentSeries)
-            // Create a new series
-            currentSeries = DrinkRegistrationSeriesModel()
-            saveDrinkSeries(currentSeries)
-        }
-        return currentSeries;
     }
 }
 

@@ -23,10 +23,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun saveSettings(settings: DrinkSettings) {
+    /** Changes only what [transform] touches, on top of the stored settings (not this screen's copy). */
+    fun updateSettings(transform: (DrinkSettings) -> DrinkSettings) {
         viewModelScope.launch {
-            settingsRepo.saveSettings(settings)
-            _currentSettings.value = settings
+            _currentSettings.value = settingsRepo.updateSettings(transform)
         }
     }
 }

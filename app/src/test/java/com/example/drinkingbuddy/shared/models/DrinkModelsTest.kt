@@ -245,6 +245,29 @@ class DrinkModelsTest {
         assertEquals(series.estimateBacAtTime(now, settings70kgMale), series.estimateBac(settings70kgMale), 1e-3) // ≤ 1 min apart
     }
 
+    // ── Adding a drink: append vs. start a new series ────────────────────────
+
+    @Test
+    fun `withDrink appends while still drinking`() {
+        val active = DrinkRegistrationSeriesModel(listOf(beer(Instant.now().minusSeconds(600))))
+        val next = DrinkSeriesState(active, emptyList()).withDrink(beer(Instant.now()), settings70kgMale)
+
+        assertEquals(active.id, next.active.id)
+        assertEquals(2, next.active.drinks.size)
+        assertTrue(next.history.isEmpty())
+    }
+
+    @Test
+    fun `withDrink moves a finished series to history once and starts a new one`() {
+        val finished = DrinkRegistrationSeriesModel(listOf(beer(Instant.now().minusSeconds(10 * 3600))))
+        val newDrink = beer(Instant.now())
+        val next = DrinkSeriesState(finished, emptyList()).withDrink(newDrink, settings70kgMale)
+
+        assertEquals(listOf(finished), next.history)
+        assertEquals(listOf(newDrink), next.active.drinks)
+        assertTrue(next.active.id != finished.id)
+    }
+
     // ── Pacing ───────────────────────────────────────────────────────────────
 
     @Test

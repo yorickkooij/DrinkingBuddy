@@ -67,7 +67,6 @@ class DrinkSeriesStatsViewModel @Inject constructor(
                 if (time.isAfter(now)) break // don't chart into the future
                 val bac = series.estimateBacAtTime(time, settings)
                 chartPoints.add(BacChartPoint(minute / 60.0, bac))
-                if (bac == 0.0 && minute > 0) break // stop once sober
                 minute += step
             }
 
