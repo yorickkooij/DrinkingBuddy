@@ -42,27 +42,13 @@ data class DrinkRegistrationSeriesModel(
     // get timestamp of first and last drink
     fun firstDrinkTime() = drinks.minOfOrNull { it.time }
     fun lastDrinkTime() = drinks.maxOfOrNull { it.time }
-    // get amount of time since first drink as Instant
-    fun hoursSinceFirstDrink() = (firstDrinkTime()?.until(Instant.now(), ChronoUnit.MINUTES) ?: 0) / 60.0
-
     fun totalDuration() = (firstDrinkTime()?.until(lastDrinkTime(), ChronoUnit.MINUTES) ?: 0) / 60.0
-
-    // Total time from first drink until estimated sober, in hours
-    fun totalDurationUntilSober(settings: DrinkSettings): Double {
-        val start = firstDrinkTime() ?: return 0.0
-        val soberAt = estimatedSoberAt(settings)
-        return start.until(soberAt, ChronoUnit.MINUTES) / 60.0
-    }
 
     // get total alcohol consumed
     fun totalAlcoholGrams() = drinks.sumOf { it.alcoholGrams() }
 
     //get total units consumed
     fun totalAlcoholUnits() = drinks.sumOf { it.drink.alcoholUnits() }
-
-//    // get total alcohol consumed at time t, so with a filter
-//    fun totalAlcoholGramsAtTime(time: Instant) =
-//        drawable-drinks.filter { it.time <= time }.sumOf { it.alcoholGrams() }
 
     fun estimateBac(settings: DrinkSettings) = estimateBacAtTime(Instant.now(), settings)
 
@@ -151,6 +137,5 @@ class DrinkSession(
 ) {
     fun estimateBac() = series.estimateBac(settings)
     fun estimatedSoberAt() = series.estimatedSoberAt(settings)
-    fun totalDurationUntilSober() = series.totalDurationUntilSober(settings)
 }
 

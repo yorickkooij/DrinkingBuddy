@@ -26,7 +26,6 @@ data class DrinkSettings(
     var sex: Sex = Sex.FEMALE,             // User sex (Male, Female, Other)
     var alcoholConsumptionRate: Int = 60,  // Time interval (minutes) for consuming a standard unit of alcohol. 0 disables pacing.
     var drinks: List<DrinkModel> = defaultDrinkList, // List of drink configurations
-    var requireNonAlcoholicDrink: Boolean = true, // Require a non-alcoholic drink after each alcoholic drink
     var tileSlotDrinkIds: List<String> = emptyList(), // List of drink IDs assigned to tile slots
 ) {
     /** Minutes to wait after [drink] before the next one. 0 for non-alcoholic drinks or when pacing is off. */

@@ -1,6 +1,5 @@
 package com.example.drinkingbuddy.shared.services
 
-import android.content.Context
 import android.util.Log
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -11,8 +10,6 @@ import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
 import com.example.drinkingbuddy.shared.models.DrinkSession
 import com.example.drinkingbuddy.shared.models.DrinkSettings
-import com.example.drinkingbuddy.shared.repositories.FakeDrinkSeriesRepository
-import com.example.drinkingbuddy.shared.repositories.FakeDrinkSettingsRepository
 import com.example.drinkingbuddy.shared.repositories.IDrinkSeriesRepository
 import com.example.drinkingbuddy.shared.repositories.IDrinkSettingsRepository
 import java.util.concurrent.TimeUnit
@@ -28,14 +25,6 @@ open class DrinkService @Inject constructor(
     // Get the latest active DrinkRegistrationSeriesModel
     suspend fun getActiveDrinkSeries(): DrinkRegistrationSeriesModel {
         return drinkSeriesRepository.loadSeries()
-    }
-
-    // Get the active series bundled with settings — no need to pass settings to BAC calls
-    suspend fun getActiveDrinkSession(): DrinkSession {
-        return DrinkSession(
-            series = drinkSeriesRepository.loadSeries(),
-            settings = settingsRepository.loadSettings()
-        )
     }
 
     // Get all series (history + active) as DrinkSessions, most recent first
@@ -104,11 +93,4 @@ open class DrinkService @Inject constructor(
         // Unique name: only one pacing notification is ever scheduled.
         workManager.enqueueUniqueWork("pacing_notification", ExistingWorkPolicy.REPLACE, request)
     }
-}
-
-class FakeDrinkService: DrinkService {
-    constructor(context: Context) : super(
-        settingsRepository = FakeDrinkSettingsRepository(),
-        drinkSeriesRepository = FakeDrinkSeriesRepository(),
-        workManager = WorkManager.getInstance(context))
 }

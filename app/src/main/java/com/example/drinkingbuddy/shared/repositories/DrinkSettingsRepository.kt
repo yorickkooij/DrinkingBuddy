@@ -19,7 +19,6 @@ interface IDrinkSettingsRepository {
     suspend fun loadSettings(): DrinkSettings
     /** Reads, changes and writes the settings in one atomic DataStore edit; returns the new settings. */
     suspend fun updateSettings(transform: (DrinkSettings) -> DrinkSettings): DrinkSettings
-    suspend fun loadDrinkById(drinkId: String): DrinkModel?
     suspend fun saveDrink(drink: DrinkModel)
     suspend fun deleteDrink(drinkId: String)
 }
@@ -30,8 +29,11 @@ class DrinkSettingsRepository @Inject constructor(
 ) : IDrinkSettingsRepository {
     private val DATASTORE_KEY = stringPreferencesKey("settings_key")
 
+    // ignoreUnknownKeys: settings saved before a field was removed must still load.
+    private val lenientJson = Json { ignoreUnknownKeys = true }
+
     private fun decode(json: String?) =
-        if (json.isNullOrBlank()) DrinkSettings() else Json.decodeFromString(DrinkSettings.serializer(), json)
+        if (json.isNullOrBlank()) DrinkSettings() else lenientJson.decodeFromString(DrinkSettings.serializer(), json)
 
     override suspend fun loadSettings() = decode(context.settingsDataStore.data.first()[DATASTORE_KEY])
 
@@ -42,8 +44,6 @@ class DrinkSettingsRepository @Inject constructor(
         TileService.getUpdater(context).requestUpdate(MainTileService::class.java)
         return decode(prefs[DATASTORE_KEY])
     }
-
-    override suspend fun loadDrinkById(drinkId: String) = loadSettings().drinks.find { it.id == drinkId }
 
     override suspend fun saveDrink(drink: DrinkModel) {
         updateSettings { s ->
@@ -61,7 +61,6 @@ class DrinkSettingsRepository @Inject constructor(
 class FakeDrinkSettingsRepository : IDrinkSettingsRepository {
     override suspend fun loadSettings() = FakeDrinkSettings()
     override suspend fun updateSettings(transform: (DrinkSettings) -> DrinkSettings) = transform(FakeDrinkSettings())
-    override suspend fun loadDrinkById(drinkId: String) = defaultDrinkList.find { it.id == drinkId }
     override suspend fun saveDrink(drink: DrinkModel) {}
     override suspend fun deleteDrink(drinkId: String) {}
 
@@ -72,7 +71,6 @@ class FakeDrinkSettingsRepository : IDrinkSettingsRepository {
             sex = Sex.MALE,
             alcoholConsumptionRate = 45,
             drinks = drinkList,
-            requireNonAlcoholicDrink = false,
             tileSlotDrinkIds = drinkList.take(4).map { it.id }
         )
     }
