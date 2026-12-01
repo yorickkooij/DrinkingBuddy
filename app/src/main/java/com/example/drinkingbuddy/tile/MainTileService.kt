@@ -108,14 +108,10 @@ private fun tileLayout(context: Context, session: DrinkSession): LayoutElement {
     val settings = session.settings
     val series = session.series
     val now = java.time.Instant.now()
-    val lastDrink = series.drinks.maxByOrNull { it.time }
-    var pacingActive = false
-    if (settings.alcoholConsumptionRate > 0 && lastDrink != null && lastDrink.drink.alcoholPercentage > 0) {
-        val units = lastDrink.drink.alcoholUnits()
-        val minInterval = (units * settings.alcoholConsumptionRate).toLong() // in minutes
-        val minutesSinceLast = java.time.Duration.between(lastDrink.time, now).toMinutes()
-        pacingActive = minutesSinceLast < minInterval
-    }
+    // Same rule as the pacing notification: a non-alcoholic drink does not reset pacing.
+    val lastAlcoholic = series.drinks.filter { it.drink.alcoholPercentage > 0 }.maxByOrNull { it.time }
+    val pacingActive = lastAlcoholic != null &&
+        java.time.Duration.between(lastAlcoholic.time, now).toMinutes() < settings.pacingMinutes(lastAlcoholic.drink)
     val inactiveColor = 0xFFCCCCCC.toInt()
     val drinks: MutableList<LayoutElement> =
         settings.tileSlotDrinkIds.map { id ->

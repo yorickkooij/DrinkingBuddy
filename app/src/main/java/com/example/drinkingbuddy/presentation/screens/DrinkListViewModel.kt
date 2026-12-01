@@ -43,7 +43,8 @@ class DrinkListViewModel @Inject constructor(
     fun undoDelete(drink: DrinkModel) {
         viewModelScope.launch {
             val currentSettings = settings.loadSettings()
-            settings.saveSettings(currentSettings.copy(drinks = oldList + drink))
+            // oldList is the list from before the delete, so it already contains the drink.
+            settings.saveSettings(currentSettings.copy(drinks = oldList))
             _drinkSettings.value = settings.loadSettings()
         }
     }

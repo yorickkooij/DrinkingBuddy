@@ -2,6 +2,7 @@ package com.example.drinkingbuddy.shared.services
 
 import android.content.Context
 import android.util.Log
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.drinkingbuddy.background.PacingNotificationWorker
@@ -9,11 +10,11 @@ import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationModel
 import com.example.drinkingbuddy.shared.models.DrinkRegistrationSeriesModel
 import com.example.drinkingbuddy.shared.models.DrinkSession
+import com.example.drinkingbuddy.shared.models.DrinkSettings
 import com.example.drinkingbuddy.shared.repositories.FakeDrinkSeriesRepository
 import com.example.drinkingbuddy.shared.repositories.FakeDrinkSettingsRepository
 import com.example.drinkingbuddy.shared.repositories.IDrinkSeriesRepository
 import com.example.drinkingbuddy.shared.repositories.IDrinkSettingsRepository
-import java.math.RoundingMode
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,10 +67,8 @@ open class DrinkService @Inject constructor(
 
     suspend fun getTileSlotDrinks(): List<DrinkModel> {
         val settings = settingsRepository.loadSettings()
-        val drinkIds = settings.tileSlotDrinkIds
-        return settings.drinks.filter { drink ->
-            drinkIds.contains(drink.id)
-        }
+        // Keep tile order; drop ids of deleted drinks.
+        return settings.tileSlotDrinkIds.mapNotNull { id -> settings.drinks.find { it.id == id } }
     }
     suspend fun saveTileSlotDrinks(drinkIds: List<String>) {
         val settings = settingsRepository.loadSettings()
@@ -113,21 +112,7 @@ open class DrinkService @Inject constructor(
         val drinks = currentSeries.drinks + DrinkRegistrationModel(drink)
         saveDrinkSeries(currentSeries.copy(drinks = drinks))
         Log.d("DrinkService", "Logged drink model")
-
-        if (settings.alcoholConsumptionRate > 0) {
-            val noDrinkMinutes = settings.alcoholConsumptionRate * drink.alcoholUnits()
-                .toBigDecimal().setScale(2, RoundingMode.HALF_UP).toLong()
-
-            val request = OneTimeWorkRequestBuilder<PacingNotificationWorker>()
-                .setInitialDelay(noDrinkMinutes, TimeUnit.MINUTES)
-                .build()
-
-            workManager.enqueueUniqueWork(
-                "pacing_notification",
-                androidx.work.ExistingWorkPolicy.REPLACE,
-                request
-            )
-        }
+        schedulePacingNotification(settings, drink)
     }
 
     // Register a new drink in the active series
@@ -143,22 +128,18 @@ open class DrinkService @Inject constructor(
         Log.d("DrinkService", "Logging drawable-drinks $drinks")
         saveDrinkSeries(currentSeries.copy(drinks))
         Log.d("DrinkService", "Logged drawable-drinks")
+        schedulePacingNotification(settings, drink)
+    }
 
-        if (settings.alcoholConsumptionRate > 0) {
-            val noDrinkMinutes = settings.alcoholConsumptionRate * drink.alcoholUnits()
-                .toBigDecimal().setScale(2, RoundingMode.HALF_UP).toLong()
-
-            val request = OneTimeWorkRequestBuilder<PacingNotificationWorker>()
-                .setInitialDelay(noDrinkMinutes, TimeUnit.MINUTES)
-                .build()
-
-            // Use a unique work name to ensure only one pacing notification is scheduled
-            workManager.enqueueUniqueWork(
-                "pacing_notification",
-                androidx.work.ExistingWorkPolicy.REPLACE,
-                request
-            )
-        }
+    private fun schedulePacingNotification(settings: DrinkSettings, drink: DrinkModel) {
+        val minutes = settings.pacingMinutes(drink)
+        // A non-alcoholic drink must not replace (and so cancel) the timer of the last alcoholic one.
+        if (minutes <= 0) return
+        val request = OneTimeWorkRequestBuilder<PacingNotificationWorker>()
+            .setInitialDelay(minutes, TimeUnit.MINUTES)
+            .build()
+        // Unique name: only one pacing notification is ever scheduled.
+        workManager.enqueueUniqueWork("pacing_notification", ExistingWorkPolicy.REPLACE, request)
     }
 
     private suspend fun getCurrentSeries(): DrinkRegistrationSeriesModel {

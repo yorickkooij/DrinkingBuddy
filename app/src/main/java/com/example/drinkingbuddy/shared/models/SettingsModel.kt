@@ -1,6 +1,7 @@
 package com.example.drinkingbuddy.shared.models
 
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToLong
 
 enum class Sex(val label: String, val constant: Double) {
     MALE("Male", 0.68),
@@ -27,4 +28,7 @@ data class DrinkSettings(
     var drinks: List<DrinkModel> = defaultDrinkList, // List of drink configurations
     var requireNonAlcoholicDrink: Boolean = true, // Require a non-alcoholic drink after each alcoholic drink
     var tileSlotDrinkIds: List<String> = emptyList(), // List of drink IDs assigned to tile slots
-)
+) {
+    /** Minutes to wait after [drink] before the next one. 0 for non-alcoholic drinks or when pacing is off. */
+    fun pacingMinutes(drink: DrinkModel): Long = (alcoholConsumptionRate * drink.alcoholUnits()).roundToLong()
+}

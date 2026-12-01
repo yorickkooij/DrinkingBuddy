@@ -64,17 +64,7 @@ data class DrinkRegistrationSeriesModel(
 //    fun totalAlcoholGramsAtTime(time: Instant) =
 //        drawable-drinks.filter { it.time <= time }.sumOf { it.alcoholGrams() }
 
-    // estimate BAC
-    fun estimateBac(settings: DrinkSettings): Double {
-        val alcoholGrams = totalAlcoholGrams()
-        val weightKg = settings.weight
-        val sex = settings.sex ?: Sex.OTHER
-        val hoursSinceDrinking = hoursSinceFirstDrink()
-
-        val bacRaw = (alcoholGrams / (weightKg * 1000 * sex.constant)) * 100f
-        val metabolism = BAC_METABOLISM_PER_HOUR * hoursSinceDrinking
-        return (bacRaw - metabolism).coerceAtLeast(0.0)
-    }
+    fun estimateBac(settings: DrinkSettings) = estimateBacAtTime(Instant.now(), settings)
 
     fun estimatedSoberAt(settings: DrinkSettings): Instant {
         val currentBac = estimateBac(settings)
@@ -87,28 +77,26 @@ data class DrinkRegistrationSeriesModel(
         return Instant.now().plus(minutesUntilSober, ChronoUnit.MINUTES)
     }
 
+    private fun bacPeak(drink: DrinkRegistrationModel, settings: DrinkSettings) =
+        drink.alcoholGrams() / (settings.weight * 1000 * settings.sex.constant) * 100.0
+
+    private fun hoursBetween(from: Instant, to: Instant) = from.until(to, ChronoUnit.MINUTES) / 60.0
+
     /**
-     * Estimates BAC at an arbitrary point in time — intended for chart rendering.
-     *
-     * Each drink's contribution is calculated independently: its BAC peak minus the
-     * metabolism elapsed since *that drink* was consumed.  The contributions are then
-     * summed and the result is clamped to >= 0.
-     *
-     * This avoids the "shared metabolism" pitfall where a long gap between drinks
-     * (e.g. A at t=0h, C at t=6h) would incorrectly apply 6 h of metabolism to C
-     * even though C was just consumed.
+     * Estimates BAC at [time]. Walks the drinks in time order: each drink adds its full
+     * BAC peak at once, and the body clears BAC_METABOLISM_PER_HOUR in total (not per drink),
+     * never going below 0. A long gap clears earlier drinks without touching later ones.
      */
     fun estimateBacAtTime(time: Instant, settings: DrinkSettings): Double {
-        val weightKg = settings.weight
-        val sex = settings.sex ?: Sex.OTHER
-
-        return drinks
-            .filter { it.time <= time }
-            .sumOf { drink ->
-                val hoursElapsed = drink.time.until(time, ChronoUnit.MINUTES) / 60.0
-                val bacRaw = (drink.alcoholGrams() / (weightKg * 1000 * sex.constant)) * 100.0
-                (bacRaw - BAC_METABOLISM_PER_HOUR * hoursElapsed).coerceAtLeast(0.0)
-            }
+        var bac = 0.0
+        var last: Instant? = null
+        for (drink in drinks.filter { it.time <= time }.sortedBy { it.time }) {
+            if (last != null) bac = (bac - BAC_METABOLISM_PER_HOUR * hoursBetween(last, drink.time)).coerceAtLeast(0.0)
+            bac += bacPeak(drink, settings)
+            last = drink.time
+        }
+        if (last == null) return 0.0
+        return (bac - BAC_METABOLISM_PER_HOUR * hoursBetween(last, time)).coerceAtLeast(0.0)
     }
 
     /**
@@ -122,20 +110,13 @@ data class DrinkRegistrationSeriesModel(
 
     /**
      * The instant at which BAC returns to 0, computed purely from drink times
-     * (no dependency on [Instant.now]). Each drink's contribution clears at
-     * `drink.time + peakBAC(drink) / metabolism` hours; the overall sober time
-     * is the latest of these.
+     * (no dependency on [Instant.now]): the BAC right after the last drink, cleared at
+     * the metabolism rate.
      */
     fun historicalSoberAtInstant(settings: DrinkSettings): Instant? {
-        if (drinks.isEmpty()) return null
-        val weightKg = settings.weight
-        val sex = settings.sex ?: Sex.OTHER
-        return drinks.maxOfOrNull { drink ->
-            val bacPeak = (drink.alcoholGrams() / (weightKg * 1000 * sex.constant)) * 100.0
-            val hoursToMetabolise = bacPeak / BAC_METABOLISM_PER_HOUR
-            val minutesToMetabolise = ceil(hoursToMetabolise * 60.0).toLong()
-            drink.time.plus(minutesToMetabolise, ChronoUnit.MINUTES)
-        }
+        val last = lastDrinkTime() ?: return null
+        val minutesToMetabolise = ceil(estimateBacAtTime(last, settings) / BAC_METABOLISM_PER_HOUR * 60.0).toLong()
+        return last.plus(minutesToMetabolise, ChronoUnit.MINUTES)
     }
 
     /**

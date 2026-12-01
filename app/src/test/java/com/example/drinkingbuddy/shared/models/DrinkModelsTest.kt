@@ -211,6 +211,54 @@ class DrinkModelsTest {
         )
     }
 
+    // ── Metabolism is shared, not per drink ──────────────────────────────────
+
+    private fun peakOf(reg: DrinkRegistrationModel) =
+        reg.alcoholGrams() / (settings70kgMale.weight * 1000.0 * Sex.MALE.constant) * 100.0
+
+    @Test
+    fun `body clears 0_015 per hour in total, not per drink`() {
+        val shots = List(4) { shot(t0) }
+        val series = DrinkRegistrationSeriesModel(shots)
+
+        val bac = series.estimateBacAtTime(hoursAfterT0(1.0), settings70kgMale)
+
+        assertEquals(4 * peakOf(shots[0]) - 0.015, bac, 1e-9)
+    }
+
+    @Test
+    fun `sober time accounts for stacked drinks`() {
+        val shots = List(4) { shot(t0) }
+        val series = DrinkRegistrationSeriesModel(shots)
+
+        // 4 shots ≈ 0.106 % → ≈ 7.1 h, not the ≈ 1.8 h of a single shot
+        val expectedHours = 4 * peakOf(shots[0]) / 0.015
+        assertEquals(expectedHours, series.historicalDurationUntilSober(settings70kgMale), 1.0 / 60)
+        assertEquals(4 * peakOf(shots[0]), series.peakBac(settings70kgMale), 1e-9)
+    }
+
+    @Test
+    fun `current BAC and chart use the same model`() {
+        val start = Instant.now().minusSeconds(3600)
+        val series = DrinkRegistrationSeriesModel(listOf(beer(start), beer(start.plusSeconds(1800))))
+        val now = Instant.now()
+        assertEquals(series.estimateBacAtTime(now, settings70kgMale), series.estimateBac(settings70kgMale), 1e-3) // ≤ 1 min apart
+    }
+
+    // ── Pacing ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun `pacing minutes use fractional units and are 0 for non-alcoholic drinks`() {
+        val settings = DrinkSettings(alcoholConsumptionRate = 60)
+        val beer = DrinkModel("Beer", null, "#FFD700", 5.0f, 33.0f)   // ≈ 1.30 units
+        val smallBeer = DrinkModel("Small", null, "#FFD700", 4.0f, 25.0f) // ≈ 0.79 units
+        val water = DrinkModel("Water", null, "#FFFFFF", 0.0f, 33.0f)
+
+        assertEquals(78L, settings.pacingMinutes(beer))
+        assertEquals(47L, settings.pacingMinutes(smallBeer))
+        assertEquals(0L, settings.pacingMinutes(water))
+    }
+
     // ── Shot scenario: gap is guaranteed (< 2 h to metabolise a shot) ────────
 
     @Test
