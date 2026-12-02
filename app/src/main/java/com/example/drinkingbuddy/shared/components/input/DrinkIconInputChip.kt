@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +67,9 @@ fun DrinkIconInputChip(
     }
 
     // Observe the icon picker result via StateFlow
-    val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
+    // The entry this chip lives on, not navController.currentBackStackEntry: the swipe-to-dismiss
+    // host keeps this screen composed under the picker, where "current" is the picker itself.
+    val savedStateHandle = (LocalViewModelStoreOwner.current as? NavBackStackEntry)?.savedStateHandle
     val iconResult by savedStateHandle
         ?.getStateFlow<String?>("resourceName", null)
         ?.collectAsState()
@@ -158,7 +162,9 @@ fun DrinkColorInputChip(
         if (value != null) colorState = value
     }
 
-    val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
+    // The entry this chip lives on, not navController.currentBackStackEntry: the swipe-to-dismiss
+    // host keeps this screen composed under the picker, where "current" is the picker itself.
+    val savedStateHandle = (LocalViewModelStoreOwner.current as? NavBackStackEntry)?.savedStateHandle
     val colorResult by savedStateHandle
         ?.getStateFlow<String?>("selectedColor", null)
         ?.collectAsState()

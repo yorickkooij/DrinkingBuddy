@@ -99,7 +99,9 @@ private fun tile(context: Context, session: DrinkSession): Tile {
     val bac = session.estimateBac()
     return Tile.Builder()
         .setResourcesVersion(RESOURCES_VERSION)
-        .setFreshnessIntervalMillis(if (bac > 0) 5_000 else 60_000)
+        // Logging a drink or changing settings pushes an update; this only refreshes the decaying BAC.
+        // Also while a session has drinks: pacing can outlast the BAC and greys the buttons until it ends.
+        .setFreshnessIntervalMillis(if (bac > 0 || session.series.drinks.isNotEmpty()) 5 * 60_000L else 0L) // 0 = only on push
         .setTileTimeline(timeline)
         .build()
 }
@@ -161,6 +163,7 @@ private fun makeDrinkButton(context: Context, drink: DrinkModel?, enabled: Boole
     val launchAction = LaunchAction.Builder().setAndroidActivity(activity).build()
     val clickable = if (drink != null && enabled) Clickable.Builder().setOnClick(launchAction).build() else Clickable.Builder().build()
     val button = Button.Builder(context, clickable).setSize(64f)
+    if (drink != null) button.setContentDescription("Log ${drink.name}") // read by screen readers
     if (drink?.icon != null) {
         val iconImage = Image.Builder()
             .setResourceId(drink.icon)

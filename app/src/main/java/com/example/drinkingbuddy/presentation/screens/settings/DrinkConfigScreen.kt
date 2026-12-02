@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -89,6 +90,7 @@ fun DrinkConfigScreen(
                         display = { it?.let { cl -> (cl * 10f).toInt().toString() } ?: "" },
                         convert = { it.toFloatOrNull()?.let { ml -> ml / 10f } },
                         secondaryLabel = "ml",
+                        textAlign = TextAlign.Center,
                         allowDecimal = false,
                         onChange = {
                             saveDrink((drinkState!!).copy(volumeCl = it ?: 0f))
@@ -100,6 +102,7 @@ fun DrinkConfigScreen(
                         convert = { it.toFloatOrNull() },
                         display = { it?.toString() ?: "" },
                         secondaryLabel = "%",
+                        textAlign = TextAlign.Center,
                         allowDecimal = true,
                         onChange = {
                             saveDrink((drinkState!!).copy(alcoholPercentage = it ?: 0f))

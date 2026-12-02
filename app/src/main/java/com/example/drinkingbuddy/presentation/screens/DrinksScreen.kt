@@ -4,8 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,14 +22,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ComplexDrinkChip
+import com.example.drinkingbuddy.shared.components.HeaderToScreenCentreOffset
 import com.example.drinkingbuddy.shared.components.PagerPage
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.models.DrinkModel
@@ -46,9 +54,11 @@ fun DrinksScreen(
     onLogDrink: (DrinkModel) -> Unit,
     onEditDrink: (DrinkModel) -> Unit,
     onQuickAdd: () -> Unit,
+    onAssignToTile: (DrinkModel) -> Unit,
     viewModel: DrinkListViewModel = hiltViewModel()
 ) {
     val drinkSettings by viewModel.drinkSettings.collectAsState()
+    val showHint by viewModel.showHint.collectAsState()
 
     LaunchedEffect(Unit) { viewModel.refreshSettings() }
 
@@ -59,26 +69,29 @@ fun DrinksScreen(
         onLeftNeighbourTap = onLeftNeighbourTap,
         onRightNeighbourTap = onRightNeighbourTap,
         header = {
-            // Parent Box is already centred — Column fills remaining width.
+            // Title at the top (below the clock); Quick Add centred on the screen,
+            // level with the edge indicators.
+            Text(
+                "Drink List",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = (LocalConfiguration.current.screenHeightDp * 0.15f).dp),
+            )
             Column(
+                modifier = Modifier.align(Alignment.Center).offset(y = HeaderToScreenCentreOffset),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Button(
-                    modifier = Modifier.fillMaxWidth(0.75f),
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = onQuickAdd,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     label = {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("Quick Add")
+                            Text("Quick Add", maxLines = 1)
                         }
                     }
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Tap a drink to log it\nLong-press to edit",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
             }
         },
@@ -86,6 +99,18 @@ fun DrinksScreen(
 
         // Drink list — tap to log, long-press to edit
         drinkSettings?.let { settings ->
+            // How-to hint above the chips it explains; gone once a drink has been logged.
+            if (showHint) {
+                item {
+                    Text(
+                        text = "Tap to log, hold to edit, swipe for more",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             items(settings.drinks.size) { index ->
                 val drink = settings.drinks[index]
                 ComplexDrinkChip(
@@ -94,6 +119,7 @@ fun DrinksScreen(
                         viewModel.registerDrink(drink, onComplete = { onLogDrink(drink) })
                     },
                     editAction = { onEditDrink(drink) },
+                    assignToTileSlot = { onAssignToTile(drink) },
                     deleteAction = { viewModel.deleteDrink(drink) },
                     cancelDeleteAction = { viewModel.undoDelete(drink) },
                 )
@@ -131,7 +157,8 @@ fun DrinksScreen(
                         )
                     },
                     colors = ButtonDefaults.childButtonColors(),
-                    label = { Text("+ New Drink") }
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    label = { Text("New Drink") }
                 )
             }
         }

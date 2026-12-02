@@ -1,9 +1,12 @@
 package com.example.drinkingbuddy.shared.repositories
 
+import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.wear.tiles.TileService
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.example.drinkingbuddy.complication.BacComplicationService
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import com.example.drinkingbuddy.shared.models.DrinkSettings
 import com.example.drinkingbuddy.shared.models.Sex
@@ -43,6 +46,10 @@ class DrinkSettingsRepository @Inject constructor(
             p[DATASTORE_KEY] = Json.encodeToString(DrinkSettings.serializer(), transform(decodeSettings(p[DATASTORE_KEY])))
         }
         TileService.getUpdater(context).requestUpdate(MainTileService::class.java)
+        // Weight and sex change the BAC estimate, so the complication must refresh too.
+        ComplicationDataSourceUpdateRequester
+            .create(context, ComponentName(context, BacComplicationService::class.java))
+            .requestUpdateAll()
         return decodeSettings(prefs[DATASTORE_KEY])
     }
 

@@ -8,10 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
@@ -39,6 +41,7 @@ inline fun <reified T> NumericInputChip(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     allowDecimal: Boolean = true,
+    textAlign: TextAlign = TextAlign.Start,
     crossinline onChange: (T?) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -66,14 +69,11 @@ inline fun <reified T> NumericInputChip(
             launcher.launch(intent)
         },
         label = {
-            if (secondaryLabel != null) {
-                Text(label)
-            } else {
-                Text(if (showLabel) "$label: ${display(value)}" else display(value))
-            }
+            val text = if (secondaryLabel != null) label else if (showLabel) "$label: ${display(value)}" else display(value)
+            Text(text, modifier = Modifier.fillMaxWidth(), textAlign = textAlign)
         },
         secondaryLabel = if (secondaryLabel != null) {
-            { Text("${display(value)} $secondaryLabel") }
+            { Text("${display(value)} $secondaryLabel", modifier = Modifier.fillMaxWidth(), textAlign = textAlign) }
         } else null
     )
 }

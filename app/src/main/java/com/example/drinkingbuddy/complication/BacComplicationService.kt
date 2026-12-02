@@ -40,8 +40,6 @@ class BacComplicationService : SuspendingComplicationDataSourceService() {
         @Suppress("IntentWithNullActionLaunch")
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("route", "main_screen")
-            putExtra("page", 2)  // open directly on the Drinks page
         }
         val tapAction = PendingIntent.getActivity(
             applicationContext,

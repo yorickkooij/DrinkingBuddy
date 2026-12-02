@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -143,16 +145,18 @@ fun SwipableSeriesSummary(
     val revealState = rememberRevealState()
     val coroutineScope = rememberCoroutineScope()
     var deleteJob by remember { mutableStateOf<Job?>(null) }
+    // Delete after 2 s so Undo can still cancel it; used by both full swipe and the button.
+    val startDelete: () -> Unit = {
+        deleteJob?.cancel()
+        deleteJob = coroutineScope.launch {
+            delay(2000)
+            onDeleteAction(session)
+        }
+    }
 
     SwipeToReveal(
         revealState = revealState,
-        onSwipePrimaryAction = {
-            deleteJob?.cancel()
-            deleteJob = coroutineScope.launch {
-                delay(2000)
-                onDeleteAction(session)
-            }
-        },
+        onSwipePrimaryAction = startDelete,
         modifier = modifier.fillMaxWidth()
             .semantics {
                 customActions = listOf(
@@ -166,33 +170,29 @@ fun SwipableSeriesSummary(
                     },
                 )
             },
+        // The library's action buttons own their taps, so they never reach the chip below.
         primaryAction = {
-            Text("🗑")
+            PrimaryActionButton(
+                onClick = startDelete,
+                icon = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
+                text = { Text("Delete") },
+            )
         },
         undoPrimaryAction = {
-            Text(
-                "Undo",
-                modifier = Modifier.clickable {
+            UndoActionButton(
+                onClick = {
                     deleteJob?.cancel()
                     deleteJob = null
-                    coroutineScope.launch {
-                        revealState.animateTo(RevealValue.Covered)
-                    }
-                }
+                    coroutineScope.launch { revealState.animateTo(RevealValue.Covered) }
+                },
+                text = { Text("Undo") },
             )
         },
         secondaryAction = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { onChartAction(session) },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.chart),
-                    contentDescription = "View Chart"
-                )
-            }
+            SecondaryActionButton(
+                onClick = { onChartAction(session) },
+                icon = { Icon(painter = painterResource(R.drawable.chart), contentDescription = "View Chart") },
+            )
         },
     ) {
         DrinkRegistrationSeriesSummary(
@@ -214,16 +214,18 @@ fun SwipableDrinkRegistrationChip(
     val revealState = rememberRevealState()
     val coroutineScope = rememberCoroutineScope()
     var deleteJob by remember { mutableStateOf<Job?>(null) }
+    // Delete after 2 s so Undo can still cancel it; used by both full swipe and the button.
+    val startDelete: () -> Unit = {
+        deleteJob?.cancel()
+        deleteJob = coroutineScope.launch {
+            delay(2000)
+            onDeleteAction(drinkRegistration)
+        }
+    }
 
     SwipeToReveal(
         revealState = revealState,
-        onSwipePrimaryAction = {
-            deleteJob?.cancel()
-            deleteJob = coroutineScope.launch {
-                delay(2000)
-                onDeleteAction(drinkRegistration)
-            }
-        },
+        onSwipePrimaryAction = startDelete,
         modifier = modifier.fillMaxWidth()
             .semantics {
                 customActions = listOf(
@@ -233,19 +235,22 @@ fun SwipableDrinkRegistrationChip(
                     },
                 )
             },
+        // The library's action buttons own their taps, so they never reach the chip below.
         primaryAction = {
-            Text("🗑")
+            PrimaryActionButton(
+                onClick = startDelete,
+                icon = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
+                text = { Text("Delete") },
+            )
         },
         undoPrimaryAction = {
-            Text(
-                "Undo",
-                modifier = Modifier.clickable {
+            UndoActionButton(
+                onClick = {
                     deleteJob?.cancel()
                     deleteJob = null
-                    coroutineScope.launch {
-                        revealState.animateTo(RevealValue.Covered)
-                    }
-                }
+                    coroutineScope.launch { revealState.animateTo(RevealValue.Covered) }
+                },
+                text = { Text("Undo") },
             )
         },
     ) {

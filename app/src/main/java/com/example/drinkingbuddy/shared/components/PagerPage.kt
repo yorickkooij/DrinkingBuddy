@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,13 +25,21 @@ import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,9 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -61,20 +74,24 @@ private val BannerSize = 48.dp
  */
 private val BannerGap = 6.dp
 
-/** Size of the neighbour-page icon shown inside the header indicators. */
-private val NeighbourIconSize = 20.dp
+/**
+ * The header ends above the banner, so its centre sits this far above the screen centre.
+ * Offset header content down by this to centre it on the screen.
+ */
+internal val HeaderToScreenCentreOffset = (BannerSize + BannerGap) / 2
+
+/** Size of the neighbour-page icon shown in the edge indicators. */
+private val NeighbourIconSize = 18.dp
 
 /**
- * Horizontal space (from the edge of the header box) occupied by one
- * neighbour indicator pill, including its outer padding.
- *
- *   outer padding  │  pill h-padding  │  chevron  │  spacer  │  icon  │  pill h-padding
- *       4 dp       │      8 dp        │   ~12 dp  │   4 dp   │ 20 dp  │      8 dp
- *                                                                            = 56 dp
- *
- * Used to pad the header content area so it never overlaps the indicators.
+ * Horizontal space (from the screen edge) taken by one neighbour indicator:
+ * chevron gap (10 dp) + icon (18 dp). Header content is padded by this
+ * so it never overlaps the indicators.
  */
-private val IndicatorZoneWidth = 56.dp
+internal val IndicatorZoneWidth = 28.dp
+
+/** Space between the screen edge and the indicator icon; the chevron is centred in it. */
+private val ChevronGapWidth = 10.dp
 
 // ── PagerPage ─────────────────────────────────────────────────────────────────
 
@@ -195,7 +212,36 @@ fun PagerPage(
 
     // Once the header is gone the list owns horizontal swipes (e.g. SwipeToReveal chips)
     // instead of the pager. Read through State so the pointerInput below sees updates.
-    val lockPagerSwipe by rememberUpdatedState(bannerOffsetY == 0f)
+    val lockPagerSwipe by rememberUpdatedState(bannerOffsetY < 1f) // < 1 px: animated snaps can land on a fraction
+
+    // Empty space after the content, so a list shorter than the screen can still scroll
+    // the header fully away. Grown on demand below; reset when the item count changes.
+    val itemCount by remember { derivedStateOf { columnState.layoutInfo.totalItemsCount } }
+    var fillerPx by remember { mutableFloatStateOf(0f) }
+    // One state object (not remember(itemCount)): the snap coroutine below holds on to it.
+    LaunchedEffect(itemCount) { fillerPx = 0f }
+
+    // When a drag/fling stops with the divider part-way, snap to the nearer anchor:
+    // header fully shown (scroll 0) or header fully gone (banner pinned at the top).
+    LaunchedEffect(columnState, headerGonePx) {
+        snapshotFlow { columnState.isScrollInProgress }
+            .filter { inProgress -> !inProgress }
+            .collect {
+                val scrolled = headerGonePx - bannerOffsetY
+                if (scrolled < 1f || scrolled > headerGonePx - 1f) return@collect // already at an anchor
+                // Pushed against the end of a short list: the user wants the list, so open it.
+                val atEnd = !columnState.canScrollForward
+                val toList = atEnd || scrolled > headerGonePx / 2
+                if (toList && atEnd) {
+                    fillerPx += headerGonePx - scrolled
+                    withFrameNanos { } // let the column lay out the taller filler before scrolling into it
+                }
+                columnState.animateScrollBy(
+                    value = if (toList) headerGonePx - scrolled else -scrolled,
+                    animationSpec = tween(durationMillis = 250, easing = EaseOutCubic), // fast start, soft landing
+                )
+            }
+    }
 
     // Toggle between the header and the first content item.
     val onBannerTap: () -> Unit = {
@@ -268,9 +314,10 @@ fun PagerPage(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .fillMaxHeight() // lets a header place items at its top or bottom
+                                // Symmetric even with one neighbour, so the header stays centred on screen.
                                 .padding(
-                                    start = if (leftNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
-                                    end   = if (rightNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
+                                    horizontal = if (leftNeighbourIcon != null || rightNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
                                 )
                                 .align(Alignment.Center),
                             contentAlignment = Alignment.Center,
@@ -290,10 +337,12 @@ fun PagerPage(
                                 // tall, so its centre sits (BannerSize + BannerGap)/2 above
                                 // the true screen centre.  Offsetting downward by that amount
                                 // aligns the row with the screen centre exactly.
+                                // requiredWidth overflows the column's side padding
+                                // equally on both sides, so the indicators touch the screen edges.
                                 modifier    = Modifier
-                                    .fillMaxWidth()
+                                    .requiredWidth(LocalConfiguration.current.screenWidthDp.dp)
                                     .align(Alignment.Center)
-                                    .offset(y = (BannerSize + BannerGap) / 2),
+                                    .offset(y = HeaderToScreenCentreOffset),
                             )
                         }
                     }
@@ -308,6 +357,11 @@ fun PagerPage(
 
                 // ── Caller content items ───────────────────────────────────
                 content()
+
+                // ── Short-list filler (see fillerPx) ───────────────────────
+                item(key = "pager_short_list_filler") {
+                    Spacer(Modifier.height(with(density) { fillerPx.toDp() }))
+                }
             }
 
             // ── Drag-handle banner ─────────────────────────────────────────
@@ -367,78 +421,45 @@ fun PagerPage(
 // ── Neighbour indicators ──────────────────────────────────────────────────────
 
 /**
- * Row that places at most two directional hints inside the header, each
- * anchored to its own screen edge.  When only one neighbour exists the row
- * uses [Arrangement.Start] or [Arrangement.End] so the absent side is left
- * completely empty — no placeholder fills the gap.
- *
- * Left:  `‹  icon`
- * Right: `icon  ›`
+ * Row that places at most two hints at the screen edges, showing which page lies
+ * to that side: `‹ icon` on the left, `icon ›` on the right. Tapping one goes there.
  */
 @Composable
-private fun NeighbourIndicators(
+internal fun NeighbourIndicators(
     leftIcon:   (@Composable () -> Unit)?,
     rightIcon:  (@Composable () -> Unit)?,
-    onLeftTap:  (() -> Unit)?,
-    onRightTap: (() -> Unit)?,
+    onLeftTap:  (() -> Unit)? = null,
+    onRightTap: (() -> Unit)? = null,
     modifier:   Modifier = Modifier,
 ) {
-    // Use SpaceBetween only when both indicators are present so neither side
-    // wastes space with an invisible placeholder when the neighbour is absent.
-    val arrangement = when {
-        leftIcon != null && rightIcon != null -> Arrangement.SpaceBetween
-        rightIcon != null                    -> Arrangement.End
-        else                                 -> Arrangement.Start
-    }
-    Row(
-        modifier = modifier.padding(horizontal = 4.dp),
-        horizontalArrangement = arrangement,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leftIcon != null) {
-            NeighbourIndicator(icon = leftIcon, pointsLeft = true, onClick = onLeftTap)
-        }
-        if (rightIcon != null) {
-            NeighbourIndicator(icon = rightIcon, pointsLeft = false, onClick = onRightTap)
-        }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (leftIcon != null) NeighbourIndicator(icon = leftIcon, pointsLeft = true, onClick = onLeftTap)
+        Spacer(Modifier.weight(1f))
+        if (rightIcon != null) NeighbourIndicator(icon = rightIcon, pointsLeft = false, onClick = onRightTap)
     }
 }
 
 /**
- * A small tappable pill showing `‹ [icon]` or `[icon] ›`.
- * Renders with a tonal background when [onClick] is non-null.
+ * `‹ [icon]` or `[icon] ›` in a muted gray; the icon inherits that colour via LocalContentColor.
+ * The chevron is centred in the gap between the screen edge and the icon.
  */
 @Composable
-private fun NeighbourIndicator(
-    icon: @Composable () -> Unit,
-    pointsLeft: Boolean,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(percent = 50)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (pointsLeft) {
-            Text(
-                "‹",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+private fun NeighbourIndicator(icon: @Composable () -> Unit, pointsLeft: Boolean, onClick: (() -> Unit)?) {
+    val gray = MaterialTheme.colorScheme.onSurfaceVariant
+    val chevron = @Composable {
+        Box(Modifier.width(ChevronGapWidth), contentAlignment = Alignment.Center) {
+            Text(if (pointsLeft) "‹" else "›", style = MaterialTheme.typography.labelSmall, color = gray)
+        }
+    }
+    CompositionLocalProvider(LocalContentColor provides gray) {
+        Row(
+            // 48 dp tall so the tap target meets the Wear minimum; width can't grow past the edge.
+            modifier = if (onClick != null) Modifier.heightIn(min = 48.dp).clickable(onClick = onClick) else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (pointsLeft) chevron()
             Box(Modifier.size(NeighbourIconSize)) { icon() }
-        } else {
-            Box(Modifier.size(NeighbourIconSize)) { icon() }
-            Text(
-                "›",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+            if (!pointsLeft) chevron()
         }
     }
 }

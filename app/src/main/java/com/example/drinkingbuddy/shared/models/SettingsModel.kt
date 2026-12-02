@@ -27,6 +27,7 @@ data class DrinkSettings(
     val alcoholConsumptionRate: Int = 60,  // Time interval (minutes) for consuming a standard unit of alcohol. 0 disables pacing.
     val drinks: List<DrinkModel> = defaultDrinkList, // List of drink configurations
     val tileSlotDrinkIds: List<String> = emptyList(), // List of drink IDs assigned to tile slots
+    val onboarded: Boolean = false,       // Set once the app has opened on Settings for the first launch
 ) {
     /** Minutes to wait after [drink] before the next one. 0 for non-alcoholic drinks or when pacing is off. */
     fun pacingMinutes(drink: DrinkModel): Long = (alcoholConsumptionRate * drink.alcoholUnits()).roundToLong()

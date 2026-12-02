@@ -1,4 +1,6 @@
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,12 +60,13 @@ fun AssignTileSlotScreen(
                 }
             }
         }
-        FloatingActionButton(
-            title = (if (selectedSlot != null) "✅" else "↩"),
-            onClick = {
-                if (selectedSlot != null) saveDrinkSlots()
-                onBack()
-            }
-        )
+        // Confirm only once a slot is picked; going back without saving is a swipe right.
+        if (selectedSlot != null) {
+            FloatingActionButton(
+                icon = Icons.Default.Check,
+                contentDescription = "Save tile slot",
+                onClick = ::saveDrinkSlots, // saves, then goes back once
+            )
+        }
     }
 }

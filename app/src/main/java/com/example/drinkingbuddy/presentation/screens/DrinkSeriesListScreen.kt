@@ -3,6 +3,7 @@ package com.example.drinkingbuddy.presentation.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import com.example.drinkingbuddy.shared.components.GroupPosition
 import com.example.drinkingbuddy.shared.components.MonthHeaderChip
+import com.example.drinkingbuddy.shared.components.HeaderToScreenCentreOffset
 import com.example.drinkingbuddy.shared.components.PagerPage
 import com.example.drinkingbuddy.shared.components.SwipableDrinkRegistrationChip
 import com.example.drinkingbuddy.shared.components.SwipableSeriesSummary
@@ -54,9 +57,16 @@ fun DrinkSeriesListScreen(
         onRightNeighbourTap = onRightNeighbourTap,
         itemSpacing = 0.dp,
         header = {
-            // The parent Box (from PagerPage) is already centred — we just
-            // place a Column directly inside it.
+            // Title at the same height as the other pages' titles; the rest is offset down so it is
+            // centred on the screen, level with the edge indicators.
             val session = activeSession
+            Text(
+                text = if (session != null) "Active session" else "No active session",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = (LocalConfiguration.current.screenHeightDp * 0.15f).dp),
+            )
             if (session != null) {
                 // ── Active session overview ────────────────────────────────
                 val bac           = session.estimateBac()
@@ -77,14 +87,10 @@ fun DrinkSeriesListScreen(
                 }
 
                 Column(
+                    modifier = Modifier.offset(y = HeaderToScreenCentreOffset),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = "Active session",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
                     Text(
                         text = "${"%.2f".format(bac)}‰",
                         style = MaterialTheme.typography.titleLarge,
@@ -105,14 +111,8 @@ fun DrinkSeriesListScreen(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().offset(y = HeaderToScreenCentreOffset),
                 ) {
-                    Text(
-                        text = "No active session",
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                     Text(
                         text = "Swipe to Drinks and\nlog a drink to start",
                         style = MaterialTheme.typography.bodySmall,

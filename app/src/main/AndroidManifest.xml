@@ -36,10 +36,10 @@
                 android:resource="@drawable/drink001" />
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="30" /> <!-- update every 30 seconds -->
+                android:value="300" /> <!-- fallback for BAC decay; logging a drink or changing settings pushes an update -->
             <meta-data
                 android:name="androidx.wear.watchface.complications.datasource.UPDATE_PERIOD_SECONDS"
-                android:value="30" />
+                android:value="300" />
         </service>
         <service
             android:name=".tile.MainTileService"
