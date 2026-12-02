@@ -103,5 +103,6 @@ fun HomeScreen(
         visible = showLogged,
         onDismissRequest = { showLogged = false },
         curvedText = { confirmationDialogCurvedText("$loggedDrinkName logged", confirmStyle) },
+        durationMillis = 2000, // default is 4 s; a quick tick is enough here
     )
 }

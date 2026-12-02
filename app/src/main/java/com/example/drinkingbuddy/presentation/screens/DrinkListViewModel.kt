@@ -26,8 +26,6 @@ class DrinkListViewModel @Inject constructor(
     private val _showHint = MutableStateFlow(false)
     val showHint: StateFlow<Boolean> = _showHint
 
-    private var deletedIndex = 0
-
     init {
         refreshSettings()
     }
@@ -40,19 +38,9 @@ class DrinkListViewModel @Inject constructor(
     }
 
     fun deleteDrink(drink: DrinkModel) {
-        deletedIndex = _drinkSettings.value?.drinks?.indexOfFirst { it.id == drink.id } ?: 0
         viewModelScope.launch {
             settings.deleteDrink(drink.id)
             _drinkSettings.value = settings.loadSettings()
-        }
-    }
-
-    fun undoDelete(drink: DrinkModel) {
-        viewModelScope.launch {
-            _drinkSettings.value = settings.updateSettings { s ->
-                if (s.drinks.any { it.id == drink.id }) s
-                else s.copy(drinks = s.drinks.toMutableList().apply { add(deletedIndex.coerceIn(0, size), drink) })
-            }
         }
     }
 

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -17,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.RevealValue
 import androidx.wear.compose.material3.SwipeToReveal
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberRevealState
@@ -25,6 +31,9 @@ import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.components.input.parseIconColor
 import com.example.drinkingbuddy.shared.models.DrinkModel
 import java.math.RoundingMode
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalWearFoundationApi::class)
 @Composable
@@ -45,15 +54,24 @@ fun ComplexDrinkChip(
     editAction: (drink: DrinkModel) -> Unit = {},
     assignToTileSlot: (drink: DrinkModel) -> Unit = {},
     deleteAction: (drink: DrinkModel) -> Unit = {},
-    cancelDeleteAction: (drink: DrinkModel) -> Unit = {}
 ) {
     val units       = drink.alcoholUnits().toBigDecimal().setScale(1, RoundingMode.HALF_UP)
     val volume      = drink.volumeCl.toBigDecimal().setScale(0, RoundingMode.HALF_UP)
     val revealState = rememberRevealState()
+    val coroutineScope = rememberCoroutineScope()
+    var deleteJob by remember { mutableStateOf<Job?>(null) }
+    // Delete after 2 s, so the chip (and its Undo button) stays on screen long enough to undo.
+    val startDelete: () -> Unit = {
+        deleteJob?.cancel()
+        deleteJob = coroutineScope.launch {
+            delay(2000)
+            deleteAction(drink)
+        }
+    }
 
     SwipeToReveal(
         revealState          = revealState,
-        onSwipePrimaryAction = { deleteAction(drink) },
+        onSwipePrimaryAction = startDelete,
         modifier = Modifier.fillMaxWidth().semantics {
             customActions = listOf(
                 CustomAccessibilityAction("Delete")              { deleteAction(drink);     true },
@@ -64,13 +82,20 @@ fun ComplexDrinkChip(
         // The library's action buttons own their taps, so they never reach the chip below.
         primaryAction = {
             PrimaryActionButton(
-                onClick = { deleteAction(drink) },
+                onClick = startDelete,
                 icon    = { Icon(Icons.Default.Delete, contentDescription = "Delete") },
                 text    = { Text("Delete") },
             )
         },
         undoPrimaryAction = {
-            UndoActionButton(onClick = { cancelDeleteAction(drink) }, text = { Text("Undo") })
+            UndoActionButton(
+                onClick = {
+                    deleteJob?.cancel()
+                    deleteJob = null
+                    coroutineScope.launch { revealState.animateTo(RevealValue.Covered) }
+                },
+                text = { Text("Undo") },
+            )
         },
         secondaryAction = {
             SecondaryActionButton(
@@ -102,7 +127,6 @@ fun PreviewComplexDrinkChip() {
             editAction = {},
             assignToTileSlot = {},
             deleteAction = {},
-            cancelDeleteAction = {}
         )
         }
     }

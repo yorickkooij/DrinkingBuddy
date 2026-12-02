@@ -161,7 +161,7 @@ fun DrinkSeriesListScreen(
                 session.series.drinks.forEachIndexed { drinkIndex, drinkReg ->
                     val isLast = drinkIndex == drinkCount - 1
                     val position = if (isLast) GroupPosition.BOTTOM else GroupPosition.MIDDLE
-                    item(key = "active_drink_$drinkIndex") {
+                    item(key = "active_drink_${drinkReg.id}") {
                         SwipableDrinkRegistrationChip(
                             drinkRegistration = drinkReg,
                             onDeleteAction = { viewModel.deleteDrink(session, it) },
@@ -172,7 +172,8 @@ fun DrinkSeriesListScreen(
             }
         }
 
-        // Historical sessions grouped by month
+        // Historical sessions grouped by month. Rows are keyed by id, not position, so a row's
+        // swipe/undo state never passes to the row that moves up after a delete.
         groupedByMonth.forEach { (monthKey, sessions) ->
             val isMonthExpanded = viewModel.expandedMonths[monthKey] ?: false
 
@@ -192,7 +193,7 @@ fun DrinkSeriesListScreen(
                     val isSessionExpanded = viewModel.expandedSessions[seriesId] ?: false
                     val drinkCount = session.series.drinks.size
 
-                    item(key = "session_${monthKey}_$sessionIndex") {
+                    item(key = "session_$seriesId") {
                         val sessionModifier = Modifier.padding(top = 4.dp).then(
                             if (isSessionExpanded && drinkCount > 0) Modifier.groupConnector(GroupPosition.TOP) else Modifier
                         )
@@ -211,7 +212,7 @@ fun DrinkSeriesListScreen(
                         session.series.drinks.forEachIndexed { drinkIndex, drinkReg ->
                             val isLast = drinkIndex == drinkCount - 1
                             val position = if (isLast) GroupPosition.BOTTOM else GroupPosition.MIDDLE
-                            item(key = "drink_${monthKey}_${sessionIndex}_$drinkIndex") {
+                            item(key = "drink_${drinkReg.id}") {
                                 SwipableDrinkRegistrationChip(
                                     drinkRegistration = drinkReg,
                                     onDeleteAction = { viewModel.deleteDrink(session, it) },

@@ -92,6 +92,7 @@ fun WearApp(initialPage: Int = PAGE_DRINKS) {
                         visible = added,
                         onDismissRequest = { if (added) { added = false; onNavigateBack() } }, // once: a second pop would empty the stack
                         curvedText = { confirmationDialogCurvedText("Drink added", confirmStyle) },
+                        durationMillis = 2000, // default is 4 s; a quick tick is enough here
                     )
                 }
                 composable("icon_picker/{resourcePrefix}/{resourceName}") { backStackEntry ->

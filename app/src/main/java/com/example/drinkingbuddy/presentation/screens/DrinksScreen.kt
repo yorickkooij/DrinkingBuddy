@@ -111,7 +111,8 @@ fun DrinksScreen(
                     )
                 }
             }
-            items(settings.drinks.size) { index ->
+            // Keyed by drink, so a chip's swipe/undo state stays with its drink when others move.
+            items(settings.drinks.size, key = { settings.drinks[it].id }) { index ->
                 val drink = settings.drinks[index]
                 ComplexDrinkChip(
                     drink = drink,
@@ -121,7 +122,6 @@ fun DrinksScreen(
                     editAction = { onEditDrink(drink) },
                     assignToTileSlot = { onAssignToTile(drink) },
                     deleteAction = { viewModel.deleteDrink(drink) },
-                    cancelDeleteAction = { viewModel.undoDelete(drink) },
                 )
             }
 

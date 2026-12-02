@@ -85,7 +85,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.splashscreen)
     implementation(libs.tiles)
-    implementation(libs.tiles.material)
+    implementation(libs.protolayout.material3)
     implementation(libs.tiles.tooling.preview)
     implementation(libs.horologist.compose.tools)
     implementation(libs.horologist.tiles)
