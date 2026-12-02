@@ -14,3 +14,7 @@
 .cxx
 local.properties
 /.kotlin
+# Release signing key
+keystore.properties
+*.jks
+*.keystore

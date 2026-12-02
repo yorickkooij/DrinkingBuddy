@@ -17,24 +17,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -42,6 +46,8 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -80,7 +86,7 @@ private val IndicatorZoneWidth = 56.dp
  * ```
  * ┌─────────────────────────────────┐  ← top of screen
  * │                                 │
- * │   [header]   (optional)         │  height = screenHeight − BannerSize − BannerGap
+ * │   [header]                      │  height = screenHeight − BannerSize − BannerGap
  * │   └─ neighbour indicators       │    (arrow + neighbour icon at left/right edges)
  * │                                 │
  * ├─────────────────────────────────┤  ← (BannerSize + BannerGap) from bottom
@@ -93,14 +99,14 @@ private val IndicatorZoneWidth = 56.dp
  * ## Banner behaviour
  *
  * The [bannerIcon] floats above the scroll content as a drag-handle pill.
- * Its Y offset is derived from cumulative scroll tracked by a [NestedScrollConnection]:
+ * Its Y offset is derived from the header item's position in the column's layout info:
  *
- * - **[header] present, scroll = 0**: banner sits at the foot of the header
+ * - **Scroll = 0**: banner sits at the foot of the header
  *   (`offsetY = screenHeight − BannerSize − BannerGap`).
  * - **Scrolling**: offsetY decreases 1 px per px of scroll — the banner appears
  *   to travel upward with the content.
- * - **Header fully gone**: offsetY clamps to `0`; banner is pinned to the top.
- * - **No header**: offsetY is always `0` (always pinned at top).
+ * - **Header fully gone**: offsetY clamps to `0`; banner is pinned to the top,
+ *   and sideways swipes on the list no longer change page.
  *
  * ## Banner tap toggle
  *
@@ -111,11 +117,8 @@ private val IndicatorZoneWidth = 56.dp
  *
  * @param bannerIcon         Circular icon that identifies the page.
  * @param leftNeighbourIcon  Banner icon of the page to the left; `null` = none.
- *                           Only rendered when [header] is non-null.
  * @param rightNeighbourIcon Banner icon of the page to the right; `null` = none.
- *                           Only rendered when [header] is non-null.
- * @param header             Optional full-screen header composable (receives [BoxScope]).
- *                           `null` → banner always pinned, content immediately visible.
+ * @param header             Full-screen header composable (receives [BoxScope]).
  * @param content            Scrollable items — same DSL as [ScreenWrapper].
  *                           Do NOT prepend a top spacer; [PagerPage] inserts one.
  */
@@ -126,7 +129,7 @@ fun PagerPage(
     rightNeighbourIcon: (@Composable () -> Unit)? = null,
     onLeftNeighbourTap: (() -> Unit)? = null,
     onRightNeighbourTap: (() -> Unit)? = null,
-    header: (@Composable BoxScope.() -> Unit)? = null,
+    header: @Composable BoxScope.() -> Unit,
     itemSpacing: androidx.compose.ui.unit.Dp = 4.dp,
     content: TransformingLazyColumnScope.() -> Unit,
 ) {
@@ -149,82 +152,21 @@ fun PagerPage(
     val bottomPadding  = (screenHeightDp * 0.20f).dp
 
     /**
-     * Height of the optional header item.
+     * Height of the header item.
      *
      * Deliberately leaves a (BannerSize + BannerGap) slot at the bottom so the
      * banner's resting position sits flush with the header's lower edge.
      */
     val headerHeightDp = (screenHeightDp.toFloat() - BannerSize.value - BannerGap.value).dp
 
-    // ── Scroll tracking + horizontal-navigation guard ──────────────────────
-    //
-    // A single NestedScrollConnection handles two concerns:
-    //
-    //   onPostScroll  — tracks cumulative vertical scroll so the banner can
-    //                   derive its Y offset (same as before).
-    //
-    //   onPreScroll / onPreFling  — when a header is present AND it has been
-    //                   fully scrolled away (content is visible), pre-consume
-    //                   any primarily-horizontal gesture so it never reaches the
-    //                   HorizontalPager parent.  The banner sits outside the
-    //                   TransformingLazyColumn as a floating overlay, so swipes
-    //                   on it bypass this connection entirely and still reach the
-    //                   pager → swiping the banner always navigates pages.
+    // Pixel distance the header must scroll before it is fully gone.
+    val headerGonePx = screenHeightPx - bannerSizePx - bannerGapPx
 
-    // Pixel threshold at which the header is fully gone.
-    // Float.MAX_VALUE when there is no header so the guard never activates.
-    val headerGonePx = rememberUpdatedState(
-        if (header != null) (screenHeightPx - bannerSizePx - bannerGapPx) else Float.MAX_VALUE
-    )
+    val scope = rememberCoroutineScope()
 
-    // totalScrollPx — cumulative vertical scroll, used only for the
-    // horizontal-lock guard (prevents page swipes from content area).
-    var totalScrollPx by remember { mutableFloatStateOf(0f) }
-
-    // Reset on first composition so returning from a sub-screen always lands
-    // at the top — keeping totalScrollPx and columnState in sync.
+    // Reset on first composition so returning from a sub-screen always lands at the top.
     LaunchedEffect(Unit) {
-        totalScrollPx = 0f
         columnState.scrollToItem(0)
-    }
-
-    val scrollConnection = remember {
-        object : NestedScrollConnection {
-
-            /** Pre-consume horizontal scroll so the pager cannot change page. */
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                return if (totalScrollPx >= headerGonePx.value
-                    && kotlin.math.abs(available.x) > kotlin.math.abs(available.y)
-                ) {
-                    Offset(available.x, 0f)   // consume horizontal, leave vertical
-                } else {
-                    Offset.Zero
-                }
-            }
-
-            /** Also consume horizontal flings so a quick swipe doesn't sneak through. */
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                return if (totalScrollPx >= headerGonePx.value
-                    && kotlin.math.abs(available.x) > kotlin.math.abs(available.y)
-                ) {
-                    Velocity(available.x, 0f)
-                } else {
-                    Velocity.Zero
-                }
-            }
-
-            /** Track cumulative vertical scroll for the horizontal lock. */
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                totalScrollPx = (totalScrollPx - consumed.y)
-                    .coerceIn(0f, headerGonePx.value)
-                if (available.y > 0f && consumed.y == 0f) totalScrollPx = 0f
-                return Offset.Zero
-            }
-        }
     }
 
     // ── Derived values ─────────────────────────────────────────────────────
@@ -232,45 +174,76 @@ fun PagerPage(
     /**
      * Y offset (px) of the banner relative to the top of the screen.
      *
-     * Derived directly from the column's layout info so it is always in sync:
+     *   • Header item (index 0) visible → banner travels with it, by how far the
+     *     header has scrolled past the top of the viewport.
+     *   • Header item not visible → banner is pinned at the top.
      *
-     *   • Header item (index 0) is visible → banner travels with the header.
-     *     `effectiveScroll = firstVisibleItemScrollOffset` (how far the header
-     *     has been scrolled past the top of the viewport).
-     *
-     *   • Header item is not visible (index ≥ 1) → header is fully gone,
-     *     banner is pinned at the top regardless of how deep in the list
-     *     the user is or how far they scroll back up.
-     *
-     * This avoids the cumulative-counter mismatch that caused the banner to
-     * snap or drift when the user had scrolled well past the header zone.
+     * derivedStateOf: layoutInfo is a new object after every layout pass; reading it
+     * directly in composition recomposes → re-lays-out → recomposes forever.
      */
-    val bannerOffsetY: Float = if (header == null) {
-        0f
-    } else {
-        val headerInfo = columnState.layoutInfo.visibleItems.firstOrNull { it.index == 0 }
-        val effectiveScroll = if (headerInfo != null) {
-            (-headerInfo.offset).toFloat().coerceIn(0f, headerGonePx.value)
-        } else {
-            headerGonePx.value   // header out of view → banner pinned at top
+    val bannerOffsetY by remember(headerGonePx) {
+        derivedStateOf {
+            val headerInfo = columnState.layoutInfo.visibleItems.firstOrNull { it.index == 0 }
+            val effectiveScroll = if (headerInfo != null) {
+                (-headerInfo.offset).toFloat().coerceIn(0f, headerGonePx)
+            } else {
+                headerGonePx   // header out of view → banner pinned at top
+            }
+            (headerGonePx - effectiveScroll).coerceAtLeast(0f)
         }
-        (screenHeightPx - bannerSizePx - bannerGapPx - effectiveScroll).coerceAtLeast(0f)
+    }
+
+    // Once the header is gone the list owns horizontal swipes (e.g. SwipeToReveal chips)
+    // instead of the pager. Read through State so the pointerInput below sees updates.
+    val lockPagerSwipe by rememberUpdatedState(bannerOffsetY == 0f)
+
+    // Toggle between the header and the first content item.
+    val onBannerTap: () -> Unit = {
+        scope.launch {
+            if (!columnState.canScrollBackward) {
+                // scrollToItem centres the item; offset it up so the spacer
+                // (index 1) lands at the very top, right under the pinned banner.
+                columnState.animateScrollToItem(1, (headerGonePx / 2).roundToInt())
+            } else {
+                columnState.animateScrollToItem(0)
+            }
+        }
     }
 
 
     // ── Composition ───────────────────────────────────────────────────────
 
     ScreenScaffold(scrollState = columnState) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollConnection),   // scroll tracking + horizontal guard
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
 
             // ── Scrollable column ──────────────────────────────────────────
             TransformingLazyColumn(
                 state = columnState,
-                modifier = Modifier.fillMaxSize(),
+                // The column's own scrollable and its children see each event in the
+                // Main pass before this modifier does, so consuming here only hides
+                // the gesture from the HorizontalPager ancestor. Consume only once the
+                // gesture is clearly horizontal: consuming earlier would cancel the
+                // column's own vertical touch-slop detection.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var total = Offset.Zero
+                            var consuming = false
+                            while (true) {
+                                val change = awaitPointerEvent().changes
+                                    .firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                total += change.positionChangeIgnoreConsumed()
+                                if (!consuming && lockPagerSwipe
+                                    && abs(total.x) > viewConfiguration.touchSlop
+                                    && abs(total.x) > abs(total.y)
+                                ) consuming = true
+                                if (consuming) change.consume()
+                            }
+                        }
+                    },
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),
                 contentPadding = PaddingValues(
                     // 0 at the top: vertical space is provided entirely by the
@@ -282,48 +255,46 @@ fun PagerPage(
                 ),
             ) {
 
-                // ── Optional header ────────────────────────────────────────
-                if (header != null) {
-                    item(key = "pager_header") {
+                // ── Header ─────────────────────────────────────────────────
+                item(key = "pager_header") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(headerHeightDp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Page-specific header content constrained to the
+                        // horizontal space between the indicator pills.
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(headerHeightDp),
+                                .padding(
+                                    start = if (leftNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
+                                    end   = if (rightNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
+                                )
+                                .align(Alignment.Center),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Page-specific header content constrained to the
-                            // horizontal space between the indicator pills.
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        start = if (leftNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
-                                        end   = if (rightNeighbourIcon != null) IndicatorZoneWidth else 0.dp,
-                                    )
-                                    .align(Alignment.Center),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                header()
-                            }
+                            header()
+                        }
 
-                            // Directional hints toward adjacent pages — only
-                            // drawn when at least one neighbour icon is supplied.
-                            if (leftNeighbourIcon != null || rightNeighbourIcon != null) {
-                                NeighbourIndicators(
-                                    leftIcon    = leftNeighbourIcon,
-                                    rightIcon   = rightNeighbourIcon,
-                                    onLeftTap   = onLeftNeighbourTap,
-                                    onRightTap  = onRightNeighbourTap,
-                                    // The header box is (screenHeight − BannerSize − BannerGap)
-                                    // tall, so its centre sits (BannerSize + BannerGap)/2 above
-                                    // the true screen centre.  Offsetting downward by that amount
-                                    // aligns the row with the screen centre exactly.
-                                    modifier    = Modifier
-                                        .fillMaxWidth()
-                                        .align(Alignment.Center)
-                                        .offset(y = (BannerSize + BannerGap) / 2),
-                                )
-                            }
+                        // Directional hints toward adjacent pages — only
+                        // drawn when at least one neighbour icon is supplied.
+                        if (leftNeighbourIcon != null || rightNeighbourIcon != null) {
+                            NeighbourIndicators(
+                                leftIcon    = leftNeighbourIcon,
+                                rightIcon   = rightNeighbourIcon,
+                                onLeftTap   = onLeftNeighbourTap,
+                                onRightTap  = onRightNeighbourTap,
+                                // The header box is (screenHeight − BannerSize − BannerGap)
+                                // tall, so its centre sits (BannerSize + BannerGap)/2 above
+                                // the true screen centre.  Offsetting downward by that amount
+                                // aligns the row with the screen centre exactly.
+                                modifier    = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.Center)
+                                    .offset(y = (BannerSize + BannerGap) / 2),
+                            )
                         }
                     }
                 }
@@ -341,8 +312,10 @@ fun PagerPage(
 
             // ── Drag-handle banner ─────────────────────────────────────────
             //
-            // Non-interactive pill that travels with the header.  Touch events
-            // are NOT consumed, so swiping on it scrolls the column underneath.
+            // Pill that travels with the header. It sits outside the column, so:
+            //   tap              → toggle header / content
+            //   vertical drag    → scrolls the column (same state, same direction)
+            //   horizontal drag  → not handled here, falls through to the pager
             //
             // Visual anatomy (top → bottom, centred):
             //   ─────   drag-handle bar  (signals "swipe me")
@@ -356,7 +329,15 @@ fun PagerPage(
                     .align(Alignment.TopCenter)
                     .offset { IntOffset(x = 0, y = bannerOffsetY.roundToInt()) }
                     .clip(RoundedCornerShape(percent = 50))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .scrollable(
+                        state = columnState,
+                        orientation = Orientation.Vertical,
+                        reverseDirection = ScrollableDefaults.reverseDirection(
+                            LocalLayoutDirection.current, Orientation.Vertical, false,
+                        ),
+                    )
+                    .clickable(onClick = onBannerTap),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(

@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Guava references this annotation-only class, which is not on the classpath
+-dontwarn com.google.j2objc.annotations.RetainedWith
