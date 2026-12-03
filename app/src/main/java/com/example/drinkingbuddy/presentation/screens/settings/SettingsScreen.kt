@@ -47,7 +47,8 @@ fun SettingsScreen(
 
     // Rows stay inside the round display and clear of the edge indicator, kept symmetric.
     val sidePadding = maxOf((LocalConfiguration.current.screenWidthDp * 0.1f).dp, IndicatorZoneWidth)
-    val buttonPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+    // Little side padding: centred labels like "Weight" need the width more than the rounded corners do.
+    val buttonPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
 
     ScreenScaffold {
         Box(Modifier.fillMaxSize()) {

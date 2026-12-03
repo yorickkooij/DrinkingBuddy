@@ -33,6 +33,11 @@ import androidx.wear.protolayout.modifiers.contentDescription
 import androidx.wear.protolayout.modifiers.toProtoLayoutModifiers
 import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
+import androidx.wear.protolayout.types.LayoutString
+import androidx.wear.protolayout.TypeBuilders.StringLayoutConstraint
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInt32
+import androidx.wear.protolayout.expression.DynamicBuilders.DynamicString
 import androidx.wear.tiles.RequestBuilders.ResourcesRequest
 import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
@@ -126,8 +131,7 @@ private fun tile(context: Context, request: TileRequest, session: DrinkSession):
 
 /**
  * Material 3 tile in the original design: four round drink buttons in a 2×2 grid with the BAC in
- * the middle, in the space the round buttons leave free. No clock: the watch face is one swipe away,
- * and a static time goes stale.
+ * the middle, in the space the round buttons leave free. Clock on top, pacing time at the bottom.
  */
 private fun tileLayout(context: Context, deviceConfiguration: DeviceParameters, session: DrinkSession): LayoutElement {
     val settings = session.settings
@@ -156,23 +160,49 @@ private fun tileLayout(context: Context, deviceConfiguration: DeviceParameters, 
             )
             .addContent(bacTitle(session)) // Box centres its children, so this lands in the middle of the grid
             .build()
-        // Pacing time sits below the grid; the top is kept free for a clock later (see IDEAS.md).
-        val content = Column.Builder().setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER).addContent(grid)
-        if (pacingEnd != null) {
-            content.addContent(Spacer.Builder().setHeight(dp(TITLE_GAP_DP)).build())
-            content.addContent(pacingTitle(context, pacingEnd))
+        // Clock above, pacing time below, both in fixed-height slots; the bottom slot stays (empty)
+        // without pacing, so the grid is centred and never moves.
+        // shortcut: fixed slot height may clip at very large font scales.
+        val slot = { element: LayoutElement? ->
+            Box.Builder().setHeight(dp(TITLE_HEIGHT_DP)).apply { element?.let { addContent(it) } }.build()
         }
+        val gap = { Spacer.Builder().setHeight(dp(TITLE_GAP_DP)).build() }
+        val content = Column.Builder().setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
+            .addContent(slot(clock()))
+            .addContent(gap())
+            .addContent(grid)
+            .addContent(gap())
+            .addContent(slot(pacingEnd?.let { pacingTitle(it) }))
         Box.Builder().setWidth(expand()).setHeight(expand()).addContent(content.build()).build()
     }
 }
 
 private const val BUTTON_SIZE_DP = 64f
 private const val GRID_GAP_DP = 12f
-private const val TITLE_GAP_DP = 8f // between the grid and the pacing time
+private const val TITLE_GAP_DP = 4f // between the grid and the clock / pacing time
+private const val TITLE_HEIGHT_DP = 20f // 140 grid + 2×(4+20) = 188dp, fits the smallest (192dp) round screen
 
-/** "[lock] 21:45": when the next drink is unlocked, in the watch's 12/24-hour format. */
-private fun MaterialScope.pacingTitle(context: Context, pacingEnd: java.time.Instant): LayoutElement {
-    val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date.from(pacingEnd))
+/**
+ * Current time that the watch updates itself, so it never goes stale between tile refreshes.
+ * Older renderers without dynamic values show the static time from when the tile was rendered.
+ */
+private fun MaterialScope.clock(): LayoutElement {
+    val now = DynamicInstant.platformTimeWithSecondsPrecision().atZone(java.time.ZoneId.systemDefault())
+    val twoDigits = DynamicInt32.IntFormatter.Builder().setMinIntegerDigits(2).build()
+    val dynamicTime = now.hour.format(twoDigits)
+        .concat(DynamicString.constant(":"))
+        .concat(now.minute.format(twoDigits))
+    val staticTime = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    return text(
+        LayoutString(staticTime, dynamicTime, StringLayoutConstraint.Builder("00:00").build()),
+        color = colorScheme.onSurface,
+        typography = Typography.LABEL_MEDIUM,
+    )
+}
+
+/** "[lock] 21:45": when the next drink is unlocked (24h, the app's notation everywhere). */
+private fun MaterialScope.pacingTitle(pacingEnd: java.time.Instant): LayoutElement {
+    val time = pacingEnd.atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
     return Row.Builder()
         .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
         .setModifiers(LayoutModifier.contentDescription("Next drink at $time").toProtoLayoutModifiers())

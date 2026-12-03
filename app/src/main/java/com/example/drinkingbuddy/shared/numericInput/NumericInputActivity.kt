@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.ui.res.painterResource
+import com.example.drinkingbuddy.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +40,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
+import com.example.drinkingbuddy.shared.components.isSmallScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -79,7 +80,11 @@ fun NumericKeypad(
     onConfirm: (String) -> Unit
 ) {
     var input by remember { mutableStateOf(initialValue) }
-    val buttonSize = 38.dp
+    // Small round screens (192dp): smaller keys pull the bottom row and the label in from the curved
+    // edge, and narrower ✕/✓ columns right at the edge make the five columns fit the width.
+    val small = isSmallScreen()
+    val buttonSize = if (small) 34.dp else 38.dp
+    val sideWidth = if (small) 30.dp else buttonSize
     val spacing = 3.dp
 
     // Intercept hardware back AND left-edge swipe-to-dismiss — both cancel without saving
@@ -88,7 +93,7 @@ fun NumericKeypad(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = if (small) 0.dp else 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -116,14 +121,14 @@ fun NumericKeypad(
             // Left: cancel button — mirrors the confirm button height
             Box(
                 modifier = Modifier
-                    .width(buttonSize)
+                    .width(sideWidth)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
                 FilledTonalButton(
                     onClick = { onCancel() },
                     modifier = Modifier
-                        .width(buttonSize)
+                        .width(sideWidth)
                         .height(buttonSize * 2 + spacing),
                     contentPadding = PaddingValues(0.dp),
                     label = {
@@ -198,7 +203,7 @@ fun NumericKeypad(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Clear,
+                                    painter = painterResource(R.drawable.ic_backspace), // not ✕: that's cancel
                                     contentDescription = "Backspace",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -211,14 +216,14 @@ fun NumericKeypad(
             // Right: confirm button — 2-button height, centred within the grid
             Box(
                 modifier = Modifier
-                    .width(buttonSize)
+                    .width(sideWidth)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
                 Button(
                     onClick = { onConfirm(input) },
                     modifier = Modifier
-                        .width(buttonSize)
+                        .width(sideWidth)
                         .height(buttonSize * 2 + spacing),
                     contentPadding = PaddingValues(0.dp),
                     label = {

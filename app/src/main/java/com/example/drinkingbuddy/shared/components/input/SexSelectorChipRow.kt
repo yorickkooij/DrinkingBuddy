@@ -26,6 +26,7 @@ import androidx.wear.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
+import com.example.drinkingbuddy.shared.components.isSmallScreen
 import com.example.drinkingbuddy.shared.models.Sex
 
 @Composable
@@ -51,7 +52,9 @@ fun SexSelectorChipRow(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp) // Wear minimum touch target
+                        // Wear minimum touch target; a bit lower on small screens so the title above
+                        // keeps clear (the segments stay ~50dp wide, so still easy to hit).
+                        .heightIn(min = if (isSmallScreen()) 40.dp else 48.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
                         .padding(2.dp)

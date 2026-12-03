@@ -1,15 +1,7 @@
 package com.example.drinkingbuddy.presentation.screens
 
-import android.graphics.Bitmap
-import android.graphics.Canvas as AndroidCanvas
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.graphics.ColorMatrix
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,24 +12,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
+import android.graphics.DashPathEffect
+import android.graphics.Paint
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import android.graphics.drawable.Drawable
+import androidx.core.content.ContextCompat
+import com.example.drinkingbuddy.R
+import com.patrykandpatrick.vico.core.cartesian.CartesianDrawingContext
+import com.patrykandpatrick.vico.core.cartesian.decoration.Decoration
+import com.patrykandpatrick.vico.core.cartesian.CartesianMeasuringContext
+import com.patrykandpatrick.vico.core.cartesian.axis.Axis
+import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.core.cartesian.data.CartesianLayerRangeProvider
+import com.patrykandpatrick.vico.core.common.Position
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberEnd
+import com.example.drinkingbuddy.shared.components.input.resolveDrawableId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
-import com.example.drinkingbuddy.shared.components.input.resolveDrawableId
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
@@ -54,251 +52,216 @@ import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
 import java.math.RoundingMode
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.math.ceil
+
+private const val MAX_AXIS_LABELS = 3 // more clock labels don't fit across a round screen
+private val HH_MM = java.time.format.DateTimeFormatter.ofPattern("HH:mm") // 24h throughout the app
 
 @Composable
 fun DrinkSeriesStatsScreen(
     seriesId: String,
     viewModel: DrinkSeriesStatsViewModel = hiltViewModel(),
-    showLegend: Boolean = true
 ) {
     LaunchedEffect(seriesId) {
         viewModel.loadStats(seriesId)
     }
     val stats by viewModel.stats.collectAsState()
+    val notFound by viewModel.notFound.collectAsState()
+    val clock = { instant: Instant -> instant.atZone(ZoneId.systemDefault()).format(HH_MM) }
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
-    stats?.let { s ->
-        LaunchedEffect(s) {
-            if (s.chartPoints.isNotEmpty()) {
-                modelProducer.runTransaction {
-                    lineSeries {
-                        series(
-                            x = s.chartPoints.map { it.minutesSinceStart },
-                            y = s.chartPoints.map { it.bac }
-                        )
-                    }
-                }
+    val s = stats ?: run {
+        ScreenWrapper(title = if (notFound) "Session not found" else "Loading...") {}
+        return
+    }
+
+    LaunchedEffect(s) {
+        if (s.chartPoints.isNotEmpty()) {
+            modelProducer.runTransaction {
+                lineSeries { series(x = s.chartPoints.map { it.minutesSinceStart }, y = s.chartPoints.map { it.bac }) }
             }
         }
+    }
 
-        val peakFormatted = s.peakBac.toBigDecimal().setScale(3, RoundingMode.HALF_UP).toString()
-        val alcoholFormatted = s.totalAlcoholGrams.toBigDecimal().setScale(1, RoundingMode.HALF_UP).toString()
-        val hoursFormatted = s.hoursUntilSober.toBigDecimal().setScale(1, RoundingMode.HALF_UP).toString()
+    // Same unit and precision as the tile: per mille, 2 decimals.
+    val peakFormatted = (10 * s.peakBac).toBigDecimal().setScale(2, RoundingMode.HALF_UP).toString()
+    val alcoholFormatted = s.totalAlcoholGrams.toBigDecimal().setScale(1, RoundingMode.HALF_UP).toString()
 
-        // Format bottom axis as real clock time (HH:mm)
-        val startMinuteOfDay = s.firstDrinkMinuteOfDay
-        val hourFormatter = CartesianValueFormatter { _, value, _ ->
-            val totalMinutes = (startMinuteOfDay + (value * 60).toInt()) % (24 * 60)
-            val h = totalMinutes / 60
-            val m = totalMinutes % 60
-            "%02d:%02d".format(h, m)
+    ScreenWrapper(title = s.dateLabel, initialTopItemIndex = 1) {
+        item {
+            Text(
+                text = "${s.drinkCount} drink${if (s.drinkCount != 1) "s" else ""} · ${alcoholFormatted}g",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
         }
-
-        val chartColor = Color(0xFFFF6B35)
-        val axisLabelColor = Color.White
-
-        // Prepare drink event icon ImageBitmaps for the chart overlay
-        val context = LocalContext.current
-        val density = LocalDensity.current
-        // Use a fixed pixel size for the icon bitmap (not density-scaled)
-        // so drawImage renders it at exactly this size in the DrawScope
-        val iconBitmapSize = 28 // fixed pixels — renders as ~14dp on 2x screens
-        val drinkEventMarkers = remember(s.drinkEvents) {
-            s.drinkEvents.map { event ->
-                val resId = resolveDrawableId(context, event.icon)
-                val drawable = ResourcesCompat.getDrawable(context.resources, resId, context.theme)
-                val bitmap = drawable?.toBitmap(iconBitmapSize, iconBitmapSize)
-                    ?: Bitmap.createBitmap(iconBitmapSize, iconBitmapSize, Bitmap.Config.ARGB_8888)
-                // Tint to white
-                val whiteBitmap = Bitmap.createBitmap(iconBitmapSize, iconBitmapSize, Bitmap.Config.ARGB_8888)
-                whiteBitmap.density = Bitmap.DENSITY_NONE
-                val canvas = AndroidCanvas(whiteBitmap)
-                val paint = Paint().apply {
-                    colorFilter = ColorMatrixColorFilter(ColorMatrix().apply {
-                        set(floatArrayOf(
-                            0f, 0f, 0f, 0f, 255f,
-                            0f, 0f, 0f, 0f, 255f,
-                            0f, 0f, 0f, 0f, 255f,
-                            0f, 0f, 0f, 1f, 0f
-                        ))
-                    })
-                }
-                // Also strip density from source to avoid scaling during drawBitmap
-                bitmap.density = Bitmap.DENSITY_NONE
-                canvas.drawBitmap(bitmap, 0f, 0f, paint)
-                Triple(event.hoursSinceStart, event.bacAtEvent, whiteBitmap.asImageBitmap())
-            }
+        item {
+            val sober = s.soberAt?.let { " · Sober ${clock(it)}" } ?: ""
+            Text(
+                text = "Peak $peakFormatted‰$sober",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
         }
-
-        // Compute data ranges for icon positioning
-        val xMin = s.chartPoints.minOf { it.minutesSinceStart }
-        val xMax = s.chartPoints.maxOf { it.minutesSinceStart }
-        val yMin = 0.0
-        val yMax = s.chartPoints.maxOf { it.bac }
-        val totalHours = xMax - xMin
-
-        // Zoom: target ~4 hours visible at a time on a watch screen.
-        // Vico's default spacing per data point is wide; 0.25 compresses ~4x to show ~2h.
-        val targetHoursVisible = 4.0
-        val zoomFactor = if (totalHours > targetHoursVisible)
-            (totalHours / targetHoursVisible).toFloat() * 0.25f
-        else 0.25f
-
-        ScreenWrapper(title = s.dateLabel, initialTopItemIndex = 1) {
+        if (s.chartPoints.size > 1) {
+            item { BacChart(s, modelProducer, clock) }
+        }
+        // Legend: what was drunk when, in clock time like the chart's axis.
+        s.drinkEvents.forEach { event ->
             item {
-                Text(
-                    text = "${s.drinkCount} drink${if (s.drinkCount != 1) "s" else ""} · ${alcoholFormatted}g",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-            item {
-                Text(
-                    text = "BAC peak: $peakFormatted‰ · Sober: ${hoursFormatted}h",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-            item {
-                val segmentsPer30Min = 6
-                val offsetToNextHalfHour = ((30 - (s.firstDrinkMinuteOfDay % 30)) % 30) / 5
-
-                val scrollState = rememberVicoScrollState(scrollEnabled = true)
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(100.dp)
-                        .graphicsLayer(clip = false)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CartesianChartHost(
-                        chart = rememberCartesianChart(
-                            rememberLineCartesianLayer(
-                                lineProvider = LineCartesianLayer.LineProvider.series(
-                                    LineCartesianLayer.rememberLine(
-                                        fill = LineCartesianLayer.LineFill.single(fill(chartColor)),
-                                        areaFill = LineCartesianLayer.AreaFill.single(
-                                            fill(chartColor.copy(alpha = 0.3f))
-                                        )
-                                    )
-                                )
-                            ),
-                            bottomAxis = HorizontalAxis.rememberBottom(
-                                label = rememberTextComponent(
-                                    color = axisLabelColor,
-                                    textSize = 9.sp,
-                                ),
-                                guideline = null,
-                                valueFormatter = hourFormatter,
-                                itemPlacer = remember(offsetToNextHalfHour) {
-                                    HorizontalAxis.ItemPlacer.aligned(
-                                        spacing = { segmentsPer30Min },
-                                        offset = { offsetToNextHalfHour },
-                                    )
-                                },
-                            ),
-                        ),
-                        modelProducer = modelProducer,
-                        scrollState = scrollState,
-                        zoomState = rememberVicoZoomState(
-                            zoomEnabled = false,
-                            initialZoom = remember(zoomFactor) { Zoom { _, _, _ -> zoomFactor } },
-                        ),
-                        modifier = Modifier.fillMaxSize(),
-                    )
-
-                    // Overlay drink icons on the chart, synchronized with scroll
-                    if (xMax > xMin && yMax > yMin) {
-                        val bottomAxisHeightPx = with(density) { 18.dp.toPx() }
-
-                        Canvas(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer(clip = false)
-                        ) {
-                            val scrollOffset = scrollState.value
-                            val chartHeight = size.height - bottomAxisHeightPx
-                            // Actual content width = viewport + max scroll distance
-                            val contentWidth = size.width + scrollState.maxValue
-
-                            val guidelineColor = Color.White.copy(alpha = 0.3f)
-                            val dottedEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
-
-                            translate(-scrollOffset) {
-                                // First 30-min mark at or after xMin aligned to clock
-                                val firstMarkMinute = ((s.firstDrinkMinuteOfDay / 30) + 1) * 30
-                                val firstMarkHour = (firstMarkMinute - s.firstDrinkMinuteOfDay) / 60.0
-                                var markHour = firstMarkHour
-                                while (markHour <= xMax) {
-                                    if (markHour >= xMin) {
-                                        val fraction = ((markHour - xMin) / (xMax - xMin)).toFloat()
-                                        val px = fraction * contentWidth
-                                        val clockMinute = (s.firstDrinkMinuteOfDay + (markHour * 60).toInt()) % (24 * 60)
-                                        val isOnTheHour = clockMinute % 60 == 0
-
-                                        drawLine(
-                                            color = guidelineColor,
-                                            start = Offset(px, 0f),
-                                            end = Offset(px, chartHeight),
-                                            strokeWidth = if (isOnTheHour) 2f else 1f,
-                                            pathEffect = if (isOnTheHour) null else dottedEffect
-                                        )
-                                    }
-                                    markHour += 0.5
-                                }
-
-                                // Draw drink event icons
-                                for ((xVal, yVal, imageBitmap) in drinkEventMarkers) {
-                                    if (chartHeight <= 0) continue
-                                    val dataFractionX = ((xVal - xMin) / (xMax - xMin)).toFloat()
-                                    val dataFractionY = ((yVal - yMin) / (yMax - yMin)).toFloat()
-                                    val px = dataFractionX * contentWidth
-                                    val py = chartHeight * (1f - dataFractionY)
-
-                                    // Draw icon above the data point using simple topLeft overload
-                                    drawImage(
-                                        image = imageBitmap,
-                                        topLeft = Offset(
-                                            px + iconBitmapSize / 2f, // center horizontally on data point
-                                            py + iconBitmapSize / 3f
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    DisplayDrinkIcon(event.icon, size = 20, tint = Color.White)
+                    Text(text = "${clock(event.time)}  ${event.drinkName}", style = MaterialTheme.typography.labelSmall)
                 }
             }
-            // Drink event legend below the chart
-            if (showLegend) {
-                s.drinkEvents.forEach { event ->
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            DisplayDrinkIcon(event.icon, size = 20, tint = Color.White)
-                            val timeLabel = run {
-                                val h = event.hoursSinceStart.toInt()
-                                val m = ((event.hoursSinceStart - h) * 60).toInt()
-                                if (h == 0) "${m}min" else "${h}h${if (m > 0) "${m}" else ""}"
-                            }
-                            Text(
-                                text = "+$timeLabel  ${event.drinkName}",
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
-                }
-            }
-
         }
-    } ?: run {
-        ScreenWrapper(title = "Loading...") {}
     }
 }
 
+/** Chart x (minutes since the chart start) to pixels, as Vico's line layer maps it. shortcut: left-to-right only. */
+private fun CartesianDrawingContext.xPx(x: Double): Float =
+    layerBounds.left + layerDimensions.startPadding - scroll + ((x - ranges.minX) / ranges.xStep).toFloat() * layerDimensions.xSpacing
+
+/** Chart y (BAC) to pixels. */
+private fun CartesianDrawingContext.yPx(y: Double): Float {
+    val range = ranges.getYRange(null)
+    return layerBounds.bottom - ((y - range.minY) / range.length).toFloat() * layerBounds.height()
+}
+
+/**
+ * An icon pinned to a point on the curve: [above] puts its bottom 1px above the point (drink icons on
+ * the peak each drink caused), otherwise its top 3px below it (the "now" clock, under the curve).
+ */
+private class CurveIcon(val x: Double, val y: Double, val icon: Drawable, val above: Boolean)
+
+private class CurveIcons(private val icons: List<CurveIcon>, private val sizePx: Int) : Decoration {
+    override fun drawOverLayers(context: CartesianDrawingContext) {
+        with(context) {
+            for (i in icons) {
+                if (i.x < ranges.minX || i.x > ranges.maxX) continue
+                val px = xPx(i.x).toInt()
+                val py = yPx(i.y).toInt()
+                // Below the curve, but never below the plot (near BAC 0 the curve runs along the bottom).
+                val top = if (i.above) py - 1 - sizePx else minOf(py + 3, layerBounds.bottom.toInt() - sizePx)
+                i.icon.setBounds(px - sizePx / 2, top, px + sizePx / 2, top + sizePx)
+                i.icon.draw(canvas)
+            }
+        }
+    }
+}
+
+/** Right-hand axis labels at exactly the reference levels that fall inside the y range. */
+private class ReferenceLevelPlacer(private val levels: List<Double>) : VerticalAxis.ItemPlacer {
+    private fun visible(context: CartesianMeasuringContext, position: Axis.Position.Vertical?): List<Double> {
+        val range = context.ranges.getYRange(position)
+        return levels.filter { it >= range.minY && it <= range.maxY }
+    }
+    override fun getShiftTopLines(context: CartesianDrawingContext) = false
+    override fun getLabelValues(context: CartesianDrawingContext, axisHeight: Float, maxLabelHeight: Float, position: Axis.Position.Vertical) = visible(context, position)
+    override fun getWidthMeasurementLabelValues(context: CartesianMeasuringContext, axisHeight: Float, maxLabelHeight: Float, position: Axis.Position.Vertical) = levels
+    override fun getHeightMeasurementLabelValues(context: CartesianMeasuringContext, position: Axis.Position.Vertical) = levels
+    override fun getLineValues(context: CartesianDrawingContext, axisHeight: Float, maxLabelHeight: Float, position: Axis.Position.Vertical) = visible(context, position)
+    override fun getTopLayerMargin(context: CartesianMeasuringContext, verticalLabelPosition: Position.Vertical, maxLabelHeight: Float, maxLineThickness: Float) = 0f
+    override fun getBottomLayerMargin(context: CartesianMeasuringContext, verticalLabelPosition: Position.Vertical, maxLabelHeight: Float, maxLineThickness: Float) = 0f
+}
+
+/** Room above the highest peak for the drink icon placed on it. */
+private const val Y_HEADROOM = 1.3
+
+/** BAC levels marked on the chart: 0.02 / 0.05 (0.2‰ / 0.5‰ driving limits, as the tile's colours), 0.15, 0.3. */
+private val ReferenceBacLevels = listOf(0.02, 0.05, 0.15, 0.3)
+
+/** Faint dashed horizontal lines at [levels]; levels above the chart's peak simply aren't drawn. */
+private class ReferenceLines(private val levels: List<Double>, density: Float) : Decoration {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.argb(90, 255, 255, 255)
+        strokeWidth = 1f * density
+        pathEffect = DashPathEffect(floatArrayOf(2f * density, 3f * density), 0f)
+    }
+
+    override fun drawUnderLayers(context: CartesianDrawingContext) {
+        with(context) {
+            val y = ranges.getYRange(null)
+            for (level in levels) {
+                if (level < y.minY || level > y.maxY) continue
+                val py = yPx(level)
+                canvas.drawLine(layerBounds.left, py, layerBounds.right, py, paint)
+            }
+        }
+    }
+}
+
+/** BAC curve over the whole session in one view: no horizontal scrolling inside the vertical list. */
+@Composable
+private fun BacChart(s: DrinkSeriesStats, modelProducer: CartesianChartModelProducer, clock: (Instant) -> String) {
+    val chartColor = Color(0xFFFF6B35)
+    val totalHours = s.chartPoints.last().minutesSinceStart / 60.0
+    val stepsPerHour = (60 / CHART_STEP_MINUTES).toInt()
+    val labelEveryHours = maxOf(1, ceil(totalHours / MAX_AXIS_LABELS).toInt())
+    // Steps from the chart start to the first full hour, so labels read 22:00, 23:00, …
+    val startMinute = s.chartStart.atZone(ZoneId.systemDefault()).minute
+    val stepsToFullHour = ((60 - startMinute) % 60) / CHART_STEP_MINUTES.toInt()
+    // Minutes from the chart start to now; the marker is only drawn while now falls inside the chart.
+    val nowMinutes = remember(s) { (Instant.now().toEpochMilli() - s.chartStart.toEpochMilli()) / 60_000.0 }
+    val density = LocalDensity.current.density
+    val context = LocalContext.current
+    val decorations = remember(s, nowMinutes, density) {
+        val whiteIcon = { resId: Int -> ContextCompat.getDrawable(context, resId)!!.mutate().apply { setTint(android.graphics.Color.WHITE) } }
+        val drinkIcons = s.drinkEvents.map { e ->
+            val minutes = (e.time.toEpochMilli() - s.chartStart.toEpochMilli()) / 60_000.0
+            CurveIcon(minutes, e.bac, whiteIcon(resolveDrawableId(context, e.icon)), above = true)
+        }
+        val now = CurveIcon(nowMinutes, s.nowBac, whiteIcon(R.drawable.ic_schedule).apply { alpha = 200 }, above = false)
+        listOf(ReferenceLines(ReferenceBacLevels, density), CurveIcons(drinkIcons + now, (12 * density).toInt()))
+    }
+    // Fixed y range from 0 to a bit above the peak, so the icon on the highest peak stays inside the chart.
+    val maxY = maxOf(s.peakBac * Y_HEADROOM, 0.01)
+    val rangeProvider = remember(maxY) { CartesianLayerRangeProvider.fixed(minY = 0.0, maxY = maxY) }
+
+    CartesianChartHost(
+        chart = rememberCartesianChart(
+            rememberLineCartesianLayer(
+                lineProvider = LineCartesianLayer.LineProvider.series(
+                    LineCartesianLayer.rememberLine(
+                        fill = LineCartesianLayer.LineFill.single(fill(chartColor)),
+                        areaFill = LineCartesianLayer.AreaFill.single(fill(chartColor.copy(alpha = 0.3f)))
+                    )
+                ),
+                rangeProvider = rangeProvider,
+            ),
+            // Labels for the reference lines; the lines themselves are the ReferenceLines decoration.
+            endAxis = VerticalAxis.rememberEnd(
+                line = null,
+                label = rememberTextComponent(color = Color.White.copy(alpha = 0.7f), textSize = 9.sp),
+                valueFormatter = remember { CartesianValueFormatter { _, y, _ -> "${(y * 10).toBigDecimal().stripTrailingZeros().toPlainString()}‰" } },
+                tick = null,
+                guideline = null,
+                itemPlacer = remember { ReferenceLevelPlacer(ReferenceBacLevels) },
+            ),
+            bottomAxis = HorizontalAxis.rememberBottom(
+                label = rememberTextComponent(color = Color.White, textSize = 11.sp),
+                valueFormatter = remember(s.chartStart) {
+                    CartesianValueFormatter { _, x, _ -> clock(s.chartStart.plusSeconds(Math.round(x) * 60)) }
+                },
+                itemPlacer = remember(labelEveryHours, stepsToFullHour) {
+                    HorizontalAxis.ItemPlacer.aligned(
+                        spacing = { labelEveryHours * stepsPerHour },
+                        offset = { stepsToFullHour },
+                    )
+                },
+            ),
+            decorations = decorations,
+        ),
+        modelProducer = modelProducer,
+        scrollState = rememberVicoScrollState(scrollEnabled = false),
+        zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+        modifier = Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 12.dp),
+    )
+}

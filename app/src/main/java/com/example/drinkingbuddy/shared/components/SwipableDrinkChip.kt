@@ -21,6 +21,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.wear.compose.material3.LocalContentColor
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.RevealValue
 import androidx.wear.compose.material3.SwipeToReveal
@@ -109,10 +118,40 @@ fun ComplexDrinkChip(
             onClick          = { if (logAction != null) logAction(drink) else editAction(drink) },
             onLongClick      = if (logAction != null) ({ editAction(drink) }) else null,
             onLongClickLabel = if (logAction != null) "Edit" else null,
-            label            = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Text(drink.name); Text("${volume}cl") } },
-            secondaryLabel   = { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Text("$units Units"); Text("${drink.alcoholPercentage}%") } },
+            // The name gives way (shrinks a bit, then ellipsis); the values on the right never wrap.
+            label            = { ChipRow(drink.name, "${volume}cl", shrinkLeft = true) },
+            secondaryLabel   = { ChipRow("$units Units", "${drink.alcoholPercentage}%") },
             icon             = { DisplayDrinkIcon(drink.icon, tint = parseIconColor(drink.iconColor) ?: Color.White) },
+            // Small screens: icon ~1 character further left, for more text room.
+            contentPadding   = if (isSmallScreen()) SmallScreenChipPadding else ButtonDefaults.ContentPadding,
         )
+    }
+}
+
+private val SmallScreenChipPadding = PaddingValues(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
+
+/** Smallest size a drink name may shrink to before it is cut off with "…". */
+private val MinNameFontSize = 12.sp
+
+@Composable
+private fun ChipRow(left: String, right: String, shrinkLeft: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        if (shrinkLeft) {
+            val style = LocalTextStyle.current
+            val color = LocalContentColor.current
+            BasicText(
+                left,
+                Modifier.weight(1f),
+                style = style,
+                color = { color },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis, // only once even the minimum size doesn't fit
+                autoSize = TextAutoSize.StepBased(minFontSize = MinNameFontSize, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+            )
+        } else {
+            Text(left, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(right, maxLines = 1, softWrap = false)
     }
 }
 

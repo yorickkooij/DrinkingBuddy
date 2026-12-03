@@ -34,6 +34,7 @@ import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ComplexDrinkChip
 import com.example.drinkingbuddy.shared.components.HeaderToScreenCentreOffset
 import com.example.drinkingbuddy.shared.components.PagerPage
+import com.example.drinkingbuddy.shared.components.isSmallScreen
 import com.example.drinkingbuddy.shared.components.input.DisplayDrinkIcon
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
@@ -86,7 +87,8 @@ fun DrinksScreen(
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onQuickAdd,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    // No "+" on small screens: it pushes "Quick Add" off the button.
+                    icon = if (isSmallScreen()) null else ({ Icon(Icons.Default.Add, contentDescription = null) }),
                     label = {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Text("Quick Add", maxLines = 1)

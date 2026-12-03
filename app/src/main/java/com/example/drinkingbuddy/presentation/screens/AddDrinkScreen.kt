@@ -22,6 +22,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import com.example.drinkingbuddy.shared.components.ScreenWrapper
+import com.example.drinkingbuddy.shared.components.isSmallScreen
 import com.example.drinkingbuddy.shared.components.input.NumericInputChip
 import com.example.drinkingbuddy.shared.models.DrinkModel
 
@@ -82,7 +83,8 @@ fun QuickAddDrinkScreen(
                             )
                         },
                     modifier = Modifier.fillMaxWidth(0.7f), // room for the icon without wrapping the label
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    // No "+" on small screens: it doesn't fit next to the label.
+                    icon = if (isSmallScreen()) null else ({ Icon(Icons.Default.Add, contentDescription = null) }),
                     label = { Text("Add Drink", maxLines = 1) }
                 )
             }
